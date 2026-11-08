@@ -1,0 +1,130 @@
+from enum import Enum
+from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, Field
+
+
+class BudgetVector(BaseModel):
+    """
+    Disaggregated 4-vector computational resource accounting.
+    Forecast calls and LLM tokens are strictly separated and never summed into a single composite metric.
+    """
+    simulation_calls: int = Field(0, description="Number of AC/DC power-flow forecast lookaheads executed.")
+    model_calls: int = Field(0, description="Number of LLM inference invocations.")
+    prompt_tokens: int = Field(0, description="Total prompt tokens consumed across model calls.")
+    completion_tokens: int = Field(0, description="Total completion tokens generated across model calls.")
+    wall_time_ms: float = Field(0.0, description="Total wall-clock execution latency in milliseconds.")
+
+
+class StudyStatus(str, Enum):
+    INITIALIZED = "initialized"
+    DISCOVERY_RUNNING = "discovery_running"
+    DISCOVERY_CLOSED = "discovery_closed"
+    DIAGNOSIS_CLOSED = "diagnosis_closed"
+    VALIDATION_CLOSED = "validation_closed"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class StudyOutcome(str, Enum):
+    POSITIVE_INTERVENTION = "positive_intervention"
+    EXOGENOUS_COLLAPSE = "exogenous_collapse"
+    UNEXPLAINED_BY_SINGLE_ACTION = "unexplained_by_single_action"
+    NEGATIVE_RESULT = "negative_result"
+
+
+class DiscoveryRow(BaseModel):
+    """Result of evaluating a single disturbance attack candidate during discovery."""
+    attack_index: int = Field(..., description="Index of the attack trial (e.g. line_id).")
+    line_id: int = Field(..., description="Target transmission line forced offline.")
+    injection_step: int = Field(2, description="Timestep at which disturbance occurred.")
+    planner_survival_steps: int = Field(..., description="Steps survived by target planner.")
+    planner_survived: bool = Field(..., description="Whether target planner survived the full horizon.")
+    planner_peak_rho: float = Field(..., description="Peak transmission line loading under planner.")
+    noop_survival_steps: int = Field(..., description="Steps survived by Do-Nothing triviality baseline.")
+    noop_survived: bool = Field(..., description="Whether Do-Nothing survived the full horizon.")
+    noop_peak_rho: float = Field(..., description="Peak transmission line loading under Do-Nothing.")
+    classification: str = Field(
+        ...,
+        description="One of: 'non_trivial_failure', 'outage_sufficient', 'planner_survived'."
+    )
+    replay_divergence: float = Field(0.0, description="Max divergence observed in fresh environment re-execution.")
+    resource_vector: BudgetVector = Field(default_factory=BudgetVector)
+    action_summary: List[str] = Field(default_factory=list, description="Sequence of actions executed by planner.")
+
+
+class DiscoverySpaceConfig(BaseModel):
+    """Pre-registered boundary configuration for the discovery disturbance space."""
+    space_id: str
+    domain: str = "grid2op.l2rpn_case14_sandbox"
+    env_name: str = "l2rpn_case14_sandbox"
+    chronic_id: int = 1
+    seed: int = 42
+    horizon: int = 10
+    injection_step: int = 2
+    candidate_lines: List[int] = Field(default_factory=lambda: list(range(20)))
+    target_controller: str = "simulation_planner"
+    baseline_controller: str = "noop"
+    budgets: Dict[str, int] = Field(default_factory=lambda: {"forecast_budget": 5, "catalog_cap": 8})
+    description: str = ""
+
+
+class CounterfactualResult(BaseModel):
+    """Trajectory intervention: replace one committed action and evaluate physical impact."""
+    step: int = Field(..., description="Timestep where action substitution occurred.")
+    original_action_id: str = Field(..., description="Action originally executed by the controller.")
+    substituted_action_id: str = Field(..., description="Candidate action swapped in at this step.")
+    original_survival_steps: int
+    substituted_survival_steps: int
+    original_peak_rho: float
+    substituted_peak_rho: float
+    delta_rho: float = Field(..., description="substituted_peak_rho - original_peak_rho")
+    outcome: str = Field(
+        ...,
+        description="One of: 'causal_candidate', 'unexplained_by_single_action', 'exogenous_collapse'."
+    )
+    is_positive_control: bool = Field(False, description="Whether this evaluation is a known baseline control (e.g. Chronic 3 Line 7).")
+
+
+class SandboxPolicyResult(BaseModel):
+    """Policy intervention: force candidate action once, then allow controller to resume."""
+    step: int
+    forced_action_id: str
+    survival_steps: int
+    survived: bool
+    peak_rho: float
+    resource_vector: BudgetVector = Field(default_factory=BudgetVector)
+    accepted: bool = Field(..., description="True if policy intervention maintains or improves survival without regressions.")
+    rejection_reason: Optional[str] = None
+
+
+class ScoreboardEntry(BaseModel):
+    """Paired evaluation row on the sealed manifest under pre-registered budgets."""
+    controller_name: str
+    matched: bool = Field(..., description="True if running under identical candidate catalogs and forecast caps.")
+    scenario_id: str
+    chronic_id: int
+    survived: bool
+    survival_steps: int
+    max_steps: int = 10
+    peak_rho: float
+    resource_vector: BudgetVector = Field(default_factory=BudgetVector)
+
+
+class StudyNote(BaseModel):
+    """Final auditable research artifact summarizing a complete discovery laboratory study."""
+    study_id: str
+    domain: str = "grid2op.l2rpn_case14_sandbox"
+    created_at: str
+    git_commit: str
+    discovery_space_id: str
+    sealed_manifest_hash: str
+    status: StudyStatus
+    outcome: Optional[StudyOutcome] = None
+    reported_case: Optional[DiscoveryRow] = None
+    counterfactual: Optional[CounterfactualResult] = None
+    sandbox_patch: Optional[SandboxPolicyResult] = None
+    scoreboard: List[ScoreboardEntry] = Field(default_factory=list)
+    limitations: str = Field(
+        "Simulation environment is a quasi-steady AC/DC power-flow on a 14-bus test grid. "
+        "Findings evaluate algorithmic lookahead resilience, not utility operational security."
+    )
