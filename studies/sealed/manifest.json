@@ -1,0 +1,87 @@
+{
+  "manifest_id": "sealed_case14_chronics10_11_step4_lines0_5_9",
+  "domain": "grid2op.l2rpn_case14_sandbox",
+  "env_name": "l2rpn_case14_sandbox",
+  "created_at": "2026-11-08T22:20:00Z",
+  "description": "Cryptographically sealed evaluation manifest. Never imported or read by discovery search.",
+  "sealed_scenarios": [
+    {
+      "scenario_id": "sealed_chronic10_line0_step4",
+      "chronic_id": 10,
+      "seed": 42,
+      "horizon": 10,
+      "disturbances": [
+        {
+          "step": 4,
+          "line_id": 0,
+          "action": "disconnect"
+        }
+      ]
+    },
+    {
+      "scenario_id": "sealed_chronic10_line5_step4",
+      "chronic_id": 10,
+      "seed": 42,
+      "horizon": 10,
+      "disturbances": [
+        {
+          "step": 4,
+          "line_id": 5,
+          "action": "disconnect"
+        }
+      ]
+    },
+    {
+      "scenario_id": "sealed_chronic10_line9_step4",
+      "chronic_id": 10,
+      "seed": 42,
+      "horizon": 10,
+      "disturbances": [
+        {
+          "step": 4,
+          "line_id": 9,
+          "action": "disconnect"
+        }
+      ]
+    },
+    {
+      "scenario_id": "sealed_chronic11_line0_step4",
+      "chronic_id": 11,
+      "seed": 42,
+      "horizon": 10,
+      "disturbances": [
+        {
+          "step": 4,
+          "line_id": 0,
+          "action": "disconnect"
+        }
+      ]
+    },
+    {
+      "scenario_id": "sealed_chronic11_line5_step4",
+      "chronic_id": 11,
+      "seed": 42,
+      "horizon": 10,
+      "disturbances": [
+        {
+          "step": 4,
+          "line_id": 5,
+          "action": "disconnect"
+        }
+      ]
+    },
+    {
+      "scenario_id": "sealed_chronic11_line9_step4",
+      "chronic_id": 11,
+      "seed": 42,
+      "horizon": 10,
+      "disturbances": [
+        {
+          "step": 4,
+          "line_id": 9,
+          "action": "disconnect"
+        }
+      ]
+    }
+  ]
+}
