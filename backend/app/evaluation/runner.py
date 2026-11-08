@@ -1,3 +1,4 @@
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -11,7 +12,6 @@ from backend.app.schemas import (
     ControllerType,
     ActionProposal,
     ActionType,
-    ForecastVerification,
     StepObservation
 )
 from backend.app.simulator.grid2op_adapter import Grid2OpAdapter
@@ -21,7 +21,7 @@ from backend.app.controllers.simple_heuristic import SimpleHeuristicController
 from backend.app.controllers.simulation_planner import SimulationGuidedPlanner
 from backend.app.controllers.direct_llm import DirectLLMController
 from backend.app.controllers.refinement_llm import RefinementLLMController
-from backend.app.evaluation.metrics import compute_metrics
+from backend.app.evaluation.metrics import build_forecast_verification, compute_metrics
 from backend.app.evaluation.replay import build_replay_data
 from backend.app.persistence.experiments import save_experiment_record
 
@@ -46,8 +46,13 @@ class ExperimentRunner:
 
     def __init__(self, adapter: Optional[Grid2OpAdapter] = None):
         self.adapter = adapter or Grid2OpAdapter()
+        self._run_lock = threading.Lock()
 
     def run_experiment(self, req: ExperimentRunRequest) -> Tuple[ExperimentRecord, ReplayData]:
+        with self._run_lock:
+            return self._run_experiment(req)
+
+    def _run_experiment(self, req: ExperimentRunRequest) -> Tuple[ExperimentRecord, ReplayData]:
         scenario = get_scenario(req.scenario_id)
         seed = req.seed if req.seed is not None else scenario.seed
         max_steps = req.max_steps if req.max_steps is not None else scenario.max_steps
@@ -76,39 +81,49 @@ class ExperimentRunner:
         )
         steps.append(init_step)
 
-        disturbances_by_step = {d.step: d for d in scenario.disturbances}
+        disturbances_by_step = {}
+        for disturbance in scenario.disturbances:
+            if disturbance.step in disturbances_by_step:
+                raise ValueError(
+                    f"Scenario {scenario.id} schedules multiple disturbances at step {disturbance.step}. "
+                    "Each disturbance consumes one environment step and must use its own timestep."
+                )
+            disturbances_by_step[disturbance.step] = disturbance
         env = self.adapter.env
 
         for step_idx in range(1, max_steps + 1):
-            # 1. Check for scheduled physical disturbance (strictly 1 env.step per step_idx)
+            # 1. Scheduled physical disturbance. One env.step per step index.
+            # A failure here must abort the episode. Swallowing it would publish
+            # a trajectory that never applied the scenario's disturbance.
             if step_idx in disturbances_by_step:
                 dist = disturbances_by_step[step_idx]
                 if dist.action == "disconnect":
-                    try:
-                        fault_act = env.action_space({"set_line_status": [(dist.line_id, -1)]})
-                        obs, reward, done, info = env.step(fault_act)
-                        actions_summary.append(f"Step {step_idx}: Physical disturbance: Line {dist.line_id} forced offline.")
+                    fault_act = env.action_space({"set_line_status": [(dist.line_id, -1)]})
+                    obs, reward, done, info = env.step(fault_act)
+                    if info.get("is_illegal") or info.get("is_ambiguous"):
+                        invalid_actions += 1
+                    actions_summary.append(f"Step {step_idx}: Physical disturbance: Line {dist.line_id} forced offline.")
 
-                        step_obs = self.adapter.observation_to_step(
-                            obs=obs,
-                            step_idx=step_idx,
-                            action_taken=ActionProposal(
-                                action_type=ActionType.SWITCH_LINE,
-                                target_id=dist.line_id,
-                                rationale=f"Exogenous physical disturbance: Line {dist.line_id} forced offline."
-                            ),
-                            reward=reward,
-                            done=done,
-                            done_reason="Blackout triggered by external disturbance" if done else None,
-                            fallback_used=False
-                        )
-                        steps.append(step_obs)
-                        if done:
-                            break
-                        # Disturbance consumed step_idx; controller responds at next timestep
-                        continue
-                    except Exception:
-                        pass
+                    step_obs = self.adapter.observation_to_step(
+                        obs=obs,
+                        step_idx=step_idx,
+                        action_taken=ActionProposal(
+                            action_id=f"D{dist.line_id}",
+                            action_type=ActionType.SWITCH_LINE,
+                            target_id=dist.line_id,
+                            rationale=f"Exogenous physical disturbance: Line {dist.line_id} forced offline.",
+                            exogenous=True,
+                        ),
+                        reward=reward,
+                        done=done,
+                        done_reason="Blackout triggered by external disturbance" if done else None,
+                        fallback_used=False
+                    )
+                    steps.append(step_obs)
+                    if done:
+                        break
+                    continue
+                raise ValueError(f"Unsupported disturbance action: {dist.action}")
 
             # 2. Controller decision cycle
             candidates = self.adapter.get_candidate_actions(obs)
@@ -120,29 +135,22 @@ class ExperimentRunner:
                 step_idx=step_idx
             )
 
-            # Retrieve forecasted rho from selected proposal round
-            forecasted_rho: Optional[float] = None
-            for pr in proposal_records:
-                if pr.selected:
-                    forecasted_rho = pr.simulated_max_rho
-                    break
-
             g2op_action, is_valid = self.adapter.create_grid2op_action(proposal)
             if not is_valid:
                 invalid_actions += 1
 
             # Step physical environment exactly once
             obs, reward, done, info = env.step(g2op_action)
+            if info.get("is_illegal") or info.get("is_ambiguous"):
+                invalid_actions += 1
 
-            # Measure forecast verification if simulation occurred
-            forecast_verif = None
             actual_max_rho = float(np.max(obs.rho)) if len(obs.rho) > 0 else 0.0
-            if forecasted_rho is not None and forecasted_rho < 900.0:
-                forecast_verif = ForecastVerification(
-                    forecasted_max_rho=forecasted_rho,
-                    actual_max_rho=actual_max_rho,
-                    forecast_error=round(abs(actual_max_rho - forecasted_rho), 4)
-                )
+            forecast_verif = build_forecast_verification(
+                proposal=proposal,
+                proposal_records=proposal_records,
+                actual_max_rho=actual_max_rho,
+                actual_done=bool(done),
+            )
 
             done_reason = None
             if done:
@@ -194,7 +202,10 @@ class ExperimentRunner:
             timestamp=datetime.now(timezone.utc).isoformat(),
             provenance=provenance,
             metrics=metrics,
-            actions_summary=actions_summary
+            actions_summary=actions_summary,
+            forecast_budget=req.forecast_budget,
+            max_proposals_per_step=req.max_proposals_per_step,
+            candidate_catalog_limit=8,
         )
 
         replay = build_replay_data(

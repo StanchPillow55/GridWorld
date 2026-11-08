@@ -47,6 +47,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   const currentStep = steps[currentStepIndex] || steps[0];
   const maxRho = currentStep.max_rho;
+  const flowUnavailable = Boolean(currentStep.done && maxRho <= 1e-8);
   const isOverloaded = maxRho >= 1.0;
   const isCongested = maxRho >= 0.90;
   const forecast = currentStep.forecast_verification;
@@ -103,14 +104,14 @@ export const Timeline: React.FC<TimelineProps> = ({
             <span className="text-slate-400">Peak ρ:</span>
             <span
               className={`font-bold px-2 py-0.5 rounded ${
-                isOverloaded
+                flowUnavailable || isOverloaded
                   ? 'bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse'
                   : isCongested
                   ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
                   : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
               }`}
             >
-              {(maxRho * 100).toFixed(1)}%
+              {flowUnavailable ? 'no flow' : `${(maxRho * 100).toFixed(1)}%`}
             </span>
           </div>
 
@@ -130,7 +131,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
           <div>
             <span className="text-slate-400">Mean ρ: </span>
-            <span className="text-slate-200">{(currentStep.mean_rho * 100).toFixed(1)}%</span>
+            <span className="text-slate-200">{flowUnavailable ? 'n/a' : `${(currentStep.mean_rho * 100).toFixed(1)}%`}</span>
           </div>
 
           {currentStep.fallback_used && (
@@ -220,9 +221,13 @@ export const Timeline: React.FC<TimelineProps> = ({
                 <div className="text-right shrink-0 flex flex-col items-end gap-1">
                   <span className="font-mono text-[11px]">
                     Simulated ρ:{' '}
-                    <span className={pr.simulated_max_rho >= 1.0 ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold'}>
-                      {(pr.simulated_max_rho * 100).toFixed(1)}%
-                    </span>
+                    {pr.simulated_done || pr.simulated_max_rho >= 900 ? (
+                      <span className="text-red-400 font-bold">collapse</span>
+                    ) : (
+                      <span className={pr.simulated_max_rho >= 1.0 ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold'}>
+                        {(pr.simulated_max_rho * 100).toFixed(1)}%
+                      </span>
+                    )}
                   </span>
                   {pr.selected && (
                     <span className="flex items-center gap-1 text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/30">

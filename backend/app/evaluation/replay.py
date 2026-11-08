@@ -50,32 +50,61 @@ def reproduce_trajectory_in_fresh_env(replay: ReplayData) -> Tuple[bool, float]:
         seed=replay.provenance.seed
     )
 
+    if not replay.steps:
+        fresh_adapter.close()
+        return False, float("inf")
+
     max_divergence = 0.0
 
-    # Step 0 comparison
-    initial_recorded_rho = replay.steps[0].max_rho
-    initial_fresh_rho = float(np.max(obs.rho))
-    diff_0 = abs(initial_fresh_rho - initial_recorded_rho)
-    if diff_0 > max_divergence:
-        max_divergence = diff_0
+    def _fail(divergence: float) -> Tuple[bool, float]:
+        fresh_adapter.close()
+        return False, divergence
 
-    for step in replay.steps[1:]:
-        # Convert recorded action proposal to Grid2Op action
-        action, is_valid = fresh_adapter.create_grid2op_action(step.action_taken)
-        obs, reward, done, info = env.step(action)
+    def _observe(observation, recorded, reward: Optional[float]) -> Optional[float]:
+        """Return the rho-vector divergence, or None when topology, reward, or balance disagree."""
+        fresh_rho = np.asarray(observation.rho, dtype=float)
+        recorded_rho = np.asarray(recorded.line_rhos, dtype=float)
+        if fresh_rho.shape != recorded_rho.shape:
+            return None
+        rho_gap = float(np.max(np.abs(fresh_rho - recorded_rho))) if fresh_rho.size else 0.0
+        if not np.isfinite(rho_gap):
+            return None
+        if [bool(status) for status in observation.line_status] != list(recorded.line_status):
+            return None
+        fresh_load = float(np.sum(observation.load_p))
+        fresh_gen = float(np.sum(observation.prod_p))
+        if abs(fresh_load - float(recorded.total_load_mw)) > 1e-3:
+            return None
+        if abs(fresh_gen - float(recorded.total_gen_mw)) > 1e-3:
+            return None
+        if reward is not None and abs(float(reward) - float(recorded.reward)) > 1e-3:
+            return None
+        return rho_gap
 
-        fresh_max_rho = float(np.max(obs.rho)) if len(obs.rho) > 0 else 0.0
-        diff = abs(fresh_max_rho - step.max_rho)
-        if diff > max_divergence:
-            max_divergence = diff
+    initial_gap = _observe(obs, replay.steps[0], reward=None)
+    if initial_gap is None or initial_gap > 1e-3:
+        return _fail(initial_gap if initial_gap is not None else float("inf"))
+    max_divergence = initial_gap
 
-        # If divergence exceeds machine precision, reproduction fails
-        if diff > 1e-3:
-            fresh_adapter.close()
-            return False, max_divergence
+    last_index = len(replay.steps) - 1
+    for index, step in enumerate(replay.steps[1:], start=1):
+        action, _is_valid = fresh_adapter.create_grid2op_action(step.action_taken)
+        try:
+            obs, reward, done, _info = env.step(action)
+        except Exception:
+            logger.exception("Fresh environment rejected a recorded action at step %s", index)
+            return _fail(max_divergence)
 
-        if done:
-            break
+        gap = _observe(obs, step, reward=reward)
+        if gap is None:
+            return _fail(max_divergence)
+        if gap > max_divergence:
+            max_divergence = gap
+        if gap > 1e-3 or bool(done) != bool(step.done):
+            return _fail(max_divergence)
+        # A recorded continuation after termination was not re-executed.
+        if done and index != last_index:
+            return _fail(max_divergence)
 
     fresh_adapter.close()
     return True, max_divergence

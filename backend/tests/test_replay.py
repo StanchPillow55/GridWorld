@@ -10,7 +10,7 @@ from backend.app.evaluation.replay import reproduce_trajectory_in_fresh_env
 def test_replay_persistence_and_determinism():
     runner = ExperimentRunner()
     req = ExperimentRunRequest(
-        scenario_id="heldout_chronic_0000_normal",
+        scenario_id="dev_chronic_0001_congest",
         controller_type=ControllerType.NOOP,
         max_steps=5,
         seed=42
@@ -20,7 +20,7 @@ def test_replay_persistence_and_determinism():
     loaded_record = get_experiment_record(record.id)
     assert loaded_record is not None
     assert loaded_record.id == record.id
-    assert loaded_record.provenance.chronic_id == 0
+    assert loaded_record.provenance.chronic_id == 1
 
     loaded_replay = get_experiment_replay(record.id)
     assert loaded_replay is not None

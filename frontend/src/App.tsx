@@ -175,7 +175,7 @@ const App: React.FC = () => {
           </button>
           <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg font-medium">
             <ShieldCheck className="w-4 h-4" />
-            <span>Grid2Op + PandaPower Engine</span>
+            <span>Grid2Op numerical engine</span>
           </div>
         </div>
       </header>

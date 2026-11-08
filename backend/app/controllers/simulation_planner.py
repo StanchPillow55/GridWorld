@@ -1,9 +1,9 @@
-from typing import Any, List, Tuple
+from typing import Any, List, Optional, Tuple
 import numpy as np
 from backend.app.controllers.base import BaseController
+from backend.app.controllers.selection import better_forecast
 from backend.app.schemas import (
     ActionProposal,
-    ActionType,
     CandidateAction,
     ProposalRoundRecord
 )
@@ -30,14 +30,11 @@ class SimulationGuidedPlanner(BaseController):
     ) -> Tuple[ActionProposal, List[ProposalRoundRecord]]:
         current_max_rho = float(np.max(observation.rho))
         round_records: List[ProposalRoundRecord] = []
-
-        # If current state is safe, test NOOP first
-        best_candidate = candidates[0]
-        best_sim_rho = current_max_rho
-        best_sim_done = False
-
-        # Limit candidate search to forecast budget
         eval_candidates = candidates[:self.forecast_budget]
+
+        best_index: Optional[int] = None
+        best_rho: Optional[float] = None
+        best_done = True
 
         for idx, candidate in enumerate(eval_candidates):
             self.resource_usage.simulation_calls += 1
@@ -57,21 +54,19 @@ class SimulationGuidedPlanner(BaseController):
 
             if is_valid:
                 try:
-                    sim_obs, sim_r, sim_done, sim_info = observation.simulate(g2op_action, time_step=1)
+                    sim_obs, _sim_reward, sim_done, _sim_info = observation.simulate(g2op_action, time_step=1)
                     if sim_obs is not None:
                         sim_max_rho = float(np.max(sim_obs.rho))
                         feedback = f"Simulated peak rho: {sim_max_rho:.3f}, done={sim_done}"
                     else:
                         feedback = "Simulation returned null observation (divergence)"
-                except Exception as e:
-                    feedback = f"Simulation exception: {str(e)}"
+                except Exception as exc:
+                    feedback = f"Simulation exception: {str(exc)}"
 
-            is_selected = False
-            # Better candidate found: lower peak rho and does not cause immediate failure
-            if not sim_done and sim_max_rho < best_sim_rho:
-                best_sim_rho = sim_max_rho
-                best_sim_done = False
-                best_candidate = candidate
+            if better_forecast(sim_max_rho, sim_done, best_rho, best_done):
+                best_index = idx
+                best_rho = sim_max_rho
+                best_done = False
 
             round_records.append(
                 ProposalRoundRecord(
@@ -87,11 +82,17 @@ class SimulationGuidedPlanner(BaseController):
                 )
             )
 
-        # Mark selected candidate
-        for r in round_records:
-            if r.action_id == best_candidate.action_id:
-                r.selected = True
-                break
+        if best_index is None:
+            best_candidate = candidates[0]
+            projected = "none"
+            for record in round_records:
+                if record.action_id == best_candidate.action_id:
+                    record.selected = True
+                    break
+        else:
+            best_candidate = eval_candidates[best_index]
+            round_records[best_index].selected = True
+            projected = f"{best_rho:.3f}"
 
         chosen_proposal = ActionProposal(
             action_id=best_candidate.action_id,
@@ -101,7 +102,7 @@ class SimulationGuidedPlanner(BaseController):
             redispatch_val=best_candidate.redispatch_val,
             rationale=(
                 f"Selected {best_candidate.action_id} after evaluating {len(eval_candidates)} candidates; "
-                f"projected peak rho: {best_sim_rho:.3f} (baseline: {current_max_rho:.3f})."
+                f"lowest surviving forecast peak rho: {projected} (observed peak rho: {current_max_rho:.3f})."
             )
         )
 

@@ -75,6 +75,7 @@ export interface ActionProposal {
   target_bus?: number | null;
   redispatch_val?: number | null;
   rationale?: string;
+  exogenous?: boolean;
 }
 
 export interface ProposalRoundRecord {
@@ -169,7 +170,7 @@ export interface ExperimentMetrics {
   overload_severity: number;
   actions_taken: number;
   invalid_actions: number;
-  forecast_mean_absolute_error: number;
+  forecast_mean_absolute_error: number | null;
   execution_time_ms: number;
   resource_usage: ResourceUsage;
   fallback_used: boolean;
@@ -183,6 +184,9 @@ export interface ExperimentRecord {
   provenance: ProvenanceMetadata;
   metrics: ExperimentMetrics;
   actions_summary: string[];
+  forecast_budget?: number | null;
+  max_proposals_per_step?: number | null;
+  candidate_catalog_limit?: number | null;
 }
 
 export interface ReplayData {

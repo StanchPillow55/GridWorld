@@ -88,6 +88,7 @@ class ActionProposal(BaseModel):
     target_bus: Optional[int] = None
     redispatch_val: Optional[float] = None
     rationale: Optional[str] = "No action taken"
+    exogenous: bool = False
 
 
 class ProposalRoundRecord(BaseModel):
@@ -194,7 +195,7 @@ class ExperimentMetrics(BaseModel):
     overload_severity: float            # integrated sum of (rho - 1.0)
     actions_taken: int
     invalid_actions: int
-    forecast_mean_absolute_error: float
+    forecast_mean_absolute_error: Optional[float] = None
     execution_time_ms: float
     resource_usage: ResourceUsage
     fallback_used: bool
@@ -208,6 +209,12 @@ class ExperimentRecord(BaseModel):
     provenance: ProvenanceMetadata
     metrics: ExperimentMetrics
     actions_summary: List[str] = Field(default_factory=list)
+    # Requested limits. These are not a shared budget: the planner may spend
+    # forecast_budget simulations, while an LLM controller may spend
+    # max_proposals_per_step model calls and sees the full candidate catalog.
+    forecast_budget: Optional[int] = None
+    max_proposals_per_step: Optional[int] = None
+    candidate_catalog_limit: Optional[int] = None
 
 
 class ReplayData(BaseModel):
