@@ -40,6 +40,11 @@ class RefinementLLMController(BaseController):
         self.model_name = self.client.openai_model if self.client.api_key else self.client.ollama_model
         self.max_rounds = max_rounds
         self.overload_threshold = overload_threshold
+        self.unknown_action_detected: bool = False
+
+    def reset(self):
+        super().reset()
+        self.unknown_action_detected = False
 
     def _call_model(self, messages: List[dict]) -> Optional[dict]:
         return self.client.complete_json(messages, self.resource_usage)
@@ -51,6 +56,7 @@ class RefinementLLMController(BaseController):
         adapter: Any,
         step_idx: int = 1
     ) -> Tuple[ActionProposal, List[ProposalRoundRecord]]:
+        self.unknown_action_detected = False
         current_max_rho = float(np.max(observation.rho))
         mean_rho = float(np.mean(observation.rho))
         worst_line = int(np.argmax(observation.rho))
@@ -91,6 +97,7 @@ class RefinementLLMController(BaseController):
             # If model is unavailable, run structured offline refinement fallback
             if not model_resp or "action_id" not in model_resp:
                 self.fallback_used = True
+                self.unknown_action_detected = False
                 return self._offline_refinement_policy(
                     observation=observation,
                     candidates=candidates,
@@ -200,6 +207,8 @@ class RefinementLLMController(BaseController):
                 })
 
         if best_index is not None and 0 <= best_index < len(round_records):
+            self.fallback_used = False
+            self.unknown_action_detected = False
             round_records[best_index].selected = True
             projected = f"{best_rho:.3f}"
             decision = (
@@ -208,13 +217,23 @@ class RefinementLLMController(BaseController):
                 f"(lowest surviving forecast peak rho: {projected})."
             )
         elif rejected_output:
-            self.fallback_used = True
-            best_candidate = candidates[0]
+            self.fallback_used = False
+            self.unknown_action_detected = True
             decision = (
                 "[Rejected output] No returned action_id was in the candidate catalog. "
                 "Invalid identifiers were not replaced with other catalog actions. Executed do-nothing."
             )
+            return ActionProposal(
+                action_id="INVALID",
+                action_type=ActionType.NOOP,
+                target_id=None,
+                target_bus=None,
+                redispatch_val=None,
+                rationale=decision,
+            ), round_records
         else:
+            self.fallback_used = False
+            self.unknown_action_detected = False
             decision = (
                 f"[Refinement LLM: {self.client.last_provider}:{self.client.last_model}] "
                 f"Selected {best_candidate.action_id} after {len(round_records)} refinement rounds "

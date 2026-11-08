@@ -117,6 +117,8 @@ class StepObservation(BaseModel):
     line_status: List[bool]
     total_load_mw: float
     total_gen_mw: float
+    prod_p: Optional[List[float]] = None
+    load_p: Optional[List[float]] = None
     action_taken: ActionProposal
     proposals_history: List[ProposalRoundRecord] = Field(default_factory=list)
     forecast_verification: Optional[ForecastVerification] = None

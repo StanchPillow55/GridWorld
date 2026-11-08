@@ -371,11 +371,12 @@ def test_unknown_direct_llm_id_is_rejected_not_relabeled(monkeypatch):
     proposal, rounds = controller.act(_RhoObs(), _catalog(), adapter=None)
     assert rounds == []
     assert proposal.action_type == ActionType.NOOP
-    assert proposal.action_id == "A99"
+    assert proposal.action_id == "INVALID"
     assert proposal.target_id is None
     assert "Rejected output" in proposal.rationale
     assert "unreachable" not in proposal.rationale.lower()
-    assert controller.fallback_used is True
+    assert controller.fallback_used is False
+    assert controller.unknown_action_detected is True
     assert controller.resource_usage.simulation_calls == 0
 
 
@@ -394,9 +395,10 @@ def test_unknown_refinement_id_is_not_simulated_as_a_substitute(monkeypatch):
     assert all(record.selected is False for record in rounds)
     assert controller.resource_usage.simulation_calls == 0
     assert proposal.action_type == ActionType.NOOP
-    assert proposal.action_id == "A0"
+    assert proposal.action_id == "INVALID"
     assert "Rejected output" in proposal.rationale
-    assert controller.fallback_used is True
+    assert controller.fallback_used is False
+    assert controller.unknown_action_detected is True
 
 
 def test_disturbance_exception_propagates(monkeypatch):
@@ -454,3 +456,119 @@ def test_recorded_budgets_stay_visible_when_controllers_do_not_share_them():
     assert planner.resource_usage.model_calls == 0
     assert refinement.resource_usage.model_calls == 0
     assert planner.resource_usage.simulation_calls != refinement.resource_usage.simulation_calls
+
+
+def test_evaluator_records_invalid_actions_metric(monkeypatch):
+    """Assert that when an invalid action proposal is emitted by a controller,
+    the evaluator records invalid_actions >= 1 in ExperimentMetrics,
+    does NOT mark fallback_used=True, and steps Grid2Op safely as NOOP.
+    """
+    class _MockInvalidLLMController(DirectLLMController):
+        def act(self, observation, candidates, adapter, step_idx=1):
+            self.unknown_action_detected = True
+            self.fallback_used = False
+            return (
+                ActionProposal(
+                    action_id="INVALID",
+                    action_type=ActionType.NOOP,
+                    rationale="[Rejected] Malformed action ID 'A999' not in candidate set",
+                ),
+                [],
+            )
+
+    monkeypatch.setattr(
+        "backend.app.evaluation.runner.instantiate_controller",
+        lambda *args, **kwargs: _MockInvalidLLMController(),
+    )
+    runner = ExperimentRunner()
+    record, replay = runner.run_experiment(
+        ExperimentRunRequest(
+            scenario_id="dev_chronic_0001_congest",
+            controller_type=ControllerType.DIRECT_LLM,
+            max_steps=2,
+        )
+    )
+    assert record.metrics.invalid_actions >= 2
+    assert record.metrics.fallback_used is False
+    assert len(replay.steps) == 3
+    assert all(s.action_taken.action_id == "INVALID" for s in replay.steps[1:])
+
+
+def test_replay_rejects_generator_prod_p_vector_divergence():
+    """Assert that divergence in generator prod_p vector triggers validation rejection."""
+    payload = json.loads(Path("experiments/fixtures/committed_baseline_vs_llm_experiment.json").read_text())
+    recorded = ReplayData.model_validate(payload["controllers"][0]["replay"])
+    # Seed prod_p on all steps
+    for step in recorded.steps:
+        step.prod_p = [float(step.total_gen_mw) / 5.0] * 5
+    tampered = recorded.model_copy(deep=True)
+    tampered.steps[1].prod_p[0] += 0.5
+    is_reproducible, _ = reproduce_trajectory_in_fresh_env(tampered)
+    assert is_reproducible is False
+
+
+def test_replay_rejects_load_p_vector_divergence():
+    """Assert that divergence in load_p vector triggers validation rejection."""
+    payload = json.loads(Path("experiments/fixtures/committed_baseline_vs_llm_experiment.json").read_text())
+    recorded = ReplayData.model_validate(payload["controllers"][0]["replay"])
+    for step in recorded.steps:
+        step.load_p = [float(step.total_load_mw) / 11.0] * 11
+    tampered = recorded.model_copy(deep=True)
+    tampered.steps[1].load_p[0] += 0.5
+    is_reproducible, _ = reproduce_trajectory_in_fresh_env(tampered)
+    assert is_reproducible is False
+
+
+def test_disturbance_out_of_bounds_rejected(monkeypatch):
+    probe = scenarios.BENCHMARK_SCENARIOS["dev_chronic_0001_congest"].model_copy(deep=True)
+    probe.id = "dev_oob_disturbance_probe"
+    probe.disturbances = [ScenarioDisturbance(step=1, line_id=999, action="disconnect")]
+    monkeypatch.setitem(scenarios.BENCHMARK_SCENARIOS, probe.id, probe)
+    runner = ExperimentRunner()
+    with pytest.raises(ValueError, match="out of bounds"):
+        runner.run_experiment(
+            ExperimentRunRequest(scenario_id=probe.id, controller_type=ControllerType.NOOP, max_steps=2)
+        )
+
+
+def test_disturbance_solver_failure_atomic_containment(monkeypatch):
+    probe = scenarios.BENCHMARK_SCENARIOS["dev_chronic_0001_congest"].model_copy(deep=True)
+    probe.id = "dev_atomic_disturbance_probe"
+    probe.disturbances = [ScenarioDisturbance(step=1, line_id=3, action="disconnect")]
+    monkeypatch.setitem(scenarios.BENCHMARK_SCENARIOS, probe.id, probe)
+    runner = ExperimentRunner()
+    real_step = runner.adapter.env.step
+
+    def faulty_step(action):
+        status = getattr(action, "line_set_status", None)
+        if status is not None and int(np.min(status)) < 0:
+            raise RuntimeError("numerical solver breakdown")
+        return real_step(action)
+
+    monkeypatch.setattr(runner.adapter.env, "step", faulty_step)
+    from backend.app.evaluation.runner import DisturbanceExecutionError
+    with pytest.raises(DisturbanceExecutionError) as exc_info:
+        runner.run_experiment(
+            ExperimentRunRequest(scenario_id=probe.id, controller_type=ControllerType.NOOP, max_steps=2)
+        )
+    assert exc_info.value.step_idx == 1
+    assert exc_info.value.line_id == 3
+    assert exc_info.value.action == "disconnect"
+    assert issubclass(DisturbanceExecutionError, RuntimeError)
+
+
+def test_replay_returns_rich_report():
+    payload = json.loads(Path("experiments/fixtures/committed_baseline_vs_llm_experiment.json").read_text())
+    recorded = ReplayData.model_validate(payload["controllers"][0]["replay"])
+    result = reproduce_trajectory_in_fresh_env(recorded)
+    assert isinstance(result, tuple)
+    assert len(result) == 2
+    assert result.is_reproducible is True
+    assert result.max_divergence < 1e-3
+    assert result.report["steps_checked"] > 0
+    from backend.app.evaluation.replay import verify_replay_trajectory
+    is_rep, reason, report = verify_replay_trajectory(recorded)
+    assert is_rep is True
+    assert "verified" in reason.lower()
+    assert report["steps_checked"] > 0
+

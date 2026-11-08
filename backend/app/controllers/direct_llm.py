@@ -30,6 +30,11 @@ class DirectLLMController(BaseController):
         super().__init__(name="Direct LLM Controller (Single-Shot)", controller_type="direct_llm")
         self.client = LLMJsonClient(api_key=api_key, model_name=model_name, ollama_url=ollama_url)
         self.model_name = self.client.openai_model if self.client.api_key else self.client.ollama_model
+        self.unknown_action_detected: bool = False
+
+    def reset(self):
+        super().reset()
+        self.unknown_action_detected = False
 
     def _call_model(self, prompt: str) -> Optional[dict]:
         messages = [
@@ -54,6 +59,7 @@ class DirectLLMController(BaseController):
     ) -> Tuple[ActionProposal, List[ProposalRoundRecord]]:
         import numpy as np
 
+        self.unknown_action_detected = False
         max_rho = float(np.max(observation.rho))
         mean_rho = float(np.mean(observation.rho))
         worst_line = int(np.argmax(observation.rho))
@@ -77,6 +83,7 @@ class DirectLLMController(BaseController):
             matched = next((c for c in candidates if c.action_id.upper() == action_id), None)
             if matched is not None:
                 self.fallback_used = False
+                self.unknown_action_detected = False
                 return ActionProposal(
                     action_id=matched.action_id,
                     action_type=matched.action_type,
@@ -86,18 +93,23 @@ class DirectLLMController(BaseController):
                     rationale=f"[Direct LLM: {self.client.last_provider}:{self.client.last_model}] {rationale}"
                 ), []
 
-            self.fallback_used = True
+            self.fallback_used = False
+            self.unknown_action_detected = True
             logger.warning("Rejected direct-LLM action_id %r; it is not in the candidate catalog", action_id)
             return ActionProposal(
-                action_id=action_id or "<empty>",
+                action_id="INVALID",
                 action_type=ActionType.NOOP,
+                target_id=None,
+                target_bus=None,
+                redispatch_val=None,
                 rationale=(
-                    f"[Rejected output] action_id {action_id or '<empty>'} is not in the candidate catalog. "
-                    "It was not replaced with another catalog action. Executed do-nothing."
+                    f"[Rejected output] Unrecognized candidate ID '{action_id or '<empty>'}'. "
+                    "Malformed LLM action rejected; executed safe physical NOOP."
                 ),
             ), []
 
         self.fallback_used = True
+        self.unknown_action_detected = False
         return ActionProposal(
             action_id="A0",
             action_type=ActionType.NOOP,

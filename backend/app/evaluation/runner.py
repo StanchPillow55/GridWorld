@@ -41,6 +41,16 @@ def instantiate_controller(controller_type: ControllerType, forecast_budget: int
         raise ValueError(f"Unknown controller type: {controller_type}")
 
 
+class DisturbanceExecutionError(RuntimeError):
+    """Raised when physical disturbance injection fails or encounters numerical solver breakdown."""
+    def __init__(self, message: str, step_idx: int, line_id: int, action: str, original_exc: Optional[Exception] = None):
+        super().__init__(message)
+        self.step_idx = step_idx
+        self.line_id = line_id
+        self.action = action
+        self.original_exc = original_exc
+
+
 class ExperimentRunner:
     """Executes strictly instrumented head-to-head grid control experiments."""
 
@@ -97,36 +107,58 @@ class ExperimentRunner:
             # a trajectory that never applied the scenario's disturbance.
             if step_idx in disturbances_by_step:
                 dist = disturbances_by_step[step_idx]
+                if dist.line_id < 0 or dist.line_id >= env.n_line:
+                    raise ValueError(
+                        f"Invalid disturbance at step {step_idx}: Line {dist.line_id} is out of bounds (0..{env.n_line - 1})."
+                    )
+
                 if dist.action == "disconnect":
                     fault_act = env.action_space({"set_line_status": [(dist.line_id, -1)]})
-                    obs, reward, done, info = env.step(fault_act)
-                    if info.get("is_illegal") or info.get("is_ambiguous"):
-                        invalid_actions += 1
-                    actions_summary.append(f"Step {step_idx}: Physical disturbance: Line {dist.line_id} forced offline.")
+                    action_desc = "forced offline"
+                elif dist.action == "reconnect":
+                    fault_act = env.action_space({"set_line_status": [(dist.line_id, 1)]})
+                    action_desc = "reconnected online"
+                else:
+                    raise ValueError(f"Unsupported disturbance action: {dist.action}")
 
-                    step_obs = self.adapter.observation_to_step(
-                        obs=obs,
+                try:
+                    obs, reward, done, info = env.step(fault_act)
+                except Exception as exc:
+                    raise DisturbanceExecutionError(
+                        f"Disturbance execution failed at step {step_idx} for line {dist.line_id}: {exc}",
                         step_idx=step_idx,
-                        action_taken=ActionProposal(
-                            action_id=f"D{dist.line_id}",
-                            action_type=ActionType.SWITCH_LINE,
-                            target_id=dist.line_id,
-                            rationale=f"Exogenous physical disturbance: Line {dist.line_id} forced offline.",
-                            exogenous=True,
-                        ),
-                        reward=reward,
-                        done=done,
-                        done_reason="Blackout triggered by external disturbance" if done else None,
-                        fallback_used=False
-                    )
-                    steps.append(step_obs)
-                    if done:
-                        break
-                    continue
-                raise ValueError(f"Unsupported disturbance action: {dist.action}")
+                        line_id=dist.line_id,
+                        action=dist.action,
+                        original_exc=exc,
+                    ) from exc
+
+                if info.get("is_illegal") or info.get("is_ambiguous"):
+                    invalid_actions += 1
+                actions_summary.append(f"Step {step_idx}: Physical disturbance: Line {dist.line_id} {action_desc}.")
+
+                step_obs = self.adapter.observation_to_step(
+                    obs=obs,
+                    step_idx=step_idx,
+                    action_taken=ActionProposal(
+                        action_id=f"D{dist.line_id}",
+                        action_type=ActionType.SWITCH_LINE,
+                        target_id=dist.line_id,
+                        rationale=f"Exogenous physical disturbance: Line {dist.line_id} {action_desc}.",
+                        exogenous=True,
+                    ),
+                    reward=reward,
+                    done=done,
+                    done_reason="Blackout triggered by external disturbance" if done else None,
+                    fallback_used=False
+                )
+                steps.append(step_obs)
+                if done:
+                    break
+                continue
 
             # 2. Controller decision cycle
             candidates = self.adapter.get_candidate_actions(obs)
+            candidate_ids = {c.action_id.upper() for c in candidates}
 
             proposal, proposal_records = controller.act(
                 observation=obs,
@@ -135,8 +167,14 @@ class ExperimentRunner:
                 step_idx=step_idx
             )
 
+            is_malformed = (
+                getattr(controller, "unknown_action_detected", False)
+                or proposal.action_id == "INVALID"
+                or (proposal.action_id is not None and proposal.action_id.upper() not in candidate_ids)
+            )
+
             g2op_action, is_valid = self.adapter.create_grid2op_action(proposal)
-            if not is_valid:
+            if is_malformed or not is_valid:
                 invalid_actions += 1
 
             # Step physical environment exactly once

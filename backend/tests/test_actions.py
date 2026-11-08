@@ -58,3 +58,8 @@ def test_valid_and_invalid_action_conversion(adapter):
     redispatch_action, is_valid = adapter.create_grid2op_action(redispatch)
     assert is_valid is True
     assert "redispatch" in str(redispatch_action).lower()
+
+    # Sentinel INVALID action proposal must return is_valid is False
+    invalid_proposal = ActionProposal(action_id="INVALID", action_type=ActionType.NOOP)
+    _, is_valid = adapter.create_grid2op_action(invalid_proposal)
+    assert is_valid is False

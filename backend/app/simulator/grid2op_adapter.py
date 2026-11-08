@@ -263,6 +263,9 @@ class Grid2OpAdapter:
         """
         action_space = self.env.action_space
         try:
+            if proposal.action_id == "INVALID":
+                return action_space(), False
+
             if proposal.action_type == ActionType.NOOP:
                 return action_space(), True
 
@@ -307,6 +310,8 @@ class Grid2OpAdapter:
     ) -> StepObservation:
         rhos = [float(r) for r in obs.rho]
         statuses = [bool(s) for s in obs.line_status]
+        prod_p = [float(p) for p in obs.prod_p] if hasattr(obs, "prod_p") and obs.prod_p is not None else None
+        load_p = [float(p) for p in obs.load_p] if hasattr(obs, "load_p") and obs.load_p is not None else None
 
         return StepObservation(
             step=step_idx,
@@ -316,6 +321,8 @@ class Grid2OpAdapter:
             line_status=statuses,
             total_load_mw=float(np.sum(obs.load_p)),
             total_gen_mw=float(np.sum(obs.prod_p)),
+            prod_p=prod_p,
+            load_p=load_p,
             action_taken=action_taken,
             reward=float(reward),
             done=done,
