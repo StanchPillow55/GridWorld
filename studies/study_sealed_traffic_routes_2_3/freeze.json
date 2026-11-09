@@ -1,0 +1,19 @@
+{
+  "runner_commit": "9c0c4c95533b526ea0db3964334c85731d0a5d5c",
+  "discovery_commit": "33bbebf21db858bfa18696a0a2d537a92d886c87",
+  "discovery_status": "discovery_closed",
+  "sealed_manifest_hash": "78b9ccfbd2bd7d882f4728585af3f000e207b461f050053071f06804daaa5a89",
+  "seed": 42,
+  "horizon": 8,
+  "injection_step": 4,
+  "forecast_cap": 3,
+  "catalog": [
+    "noop",
+    "meter"
+  ],
+  "administration": "same_author_preregistered",
+  "blinded": false,
+  "independently_administered": false,
+  "feeds_policy_selection": false,
+  "reason": "The same implementation process wrote the traffic seal and this evaluation. The split was pre-registered. It was not administered by a separate reviewer and it was not blinded."
+}
