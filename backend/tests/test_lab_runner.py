@@ -105,7 +105,7 @@ def test_forecast_budget_stops_simulate_calls():
         catalog_cap=8,
     ))
     assert record.metrics.resource_usage.model_calls == 0
-    assert 1 <= record.metrics.resource_usage.simulation_calls <= 2
+    assert record.metrics.resource_usage.simulation_calls == 2
 
 
 def test_trajectory_replay_keeps_later_actions_and_reports_invalid_swap():
