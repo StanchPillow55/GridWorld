@@ -1,0 +1,13 @@
+{
+  "heuristics": [],
+  "empty": true,
+  "statement": "Memory is empty. No verified lab counterfactual is on disk. A heuristic requires a stored counterfactual with outcome causal_candidate and survival_changed. The chronic-0003 line-7 result exists only as a raw experiment dump and was not produced as a verified lab counterfactual, so it was not promoted. Direct-LLM sealed losses were not used to change the prompt, the catalog, or the forecast cap.",
+  "forecast_cap": 5,
+  "prompt_changed": false,
+  "catalog_changed": false,
+  "direct_llm_sealed_losses_used": false,
+  "forecasts": 0,
+  "model_calls": 0,
+  "tokens": 0,
+  "wall_time_ms": 0.0
+}
