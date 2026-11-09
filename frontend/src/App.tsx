@@ -11,6 +11,7 @@ import { GridView } from './components/GridView';
 import { ScenarioPanel } from './components/ScenarioPanel';
 import { Timeline } from './components/Timeline';
 import { AgentComparison } from './components/AgentComparison';
+import { StudyView } from './components/StudyView';
 import { Zap, ShieldCheck, Activity, Terminal, RefreshCw, X } from 'lucide-react';
 
 const App: React.FC = () => {
@@ -29,6 +30,7 @@ const App: React.FC = () => {
   const [benchmarkRecords, setBenchmarkRecords] = useState<ExperimentRecord[]>([]);
 
   const [selectedSubId, setSelectedSubId] = useState<number | null>(null);
+  const [workspace, setWorkspace] = useState<'demo' | 'studies'>('demo');
 
   // Initial load: Fetch Grid Topology and Available Scenarios
   const fetchInitialData = useCallback(async () => {
@@ -164,6 +166,21 @@ const App: React.FC = () => {
           <span className="font-mono text-slate-200">{statusMessage}</span>
         </div>
 
+        <div className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 p-1">
+          <button
+            onClick={() => setWorkspace('demo')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium ${workspace === 'demo' ? 'bg-slate-800 text-white' : 'text-slate-400'}`}
+          >
+            Live demo
+          </button>
+          <button
+            onClick={() => setWorkspace('studies')}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium ${workspace === 'studies' ? 'bg-slate-800 text-white' : 'text-slate-400'}`}
+          >
+            Studies
+          </button>
+        </div>
+
         {/* Right Tools */}
         <div className="flex items-center gap-3">
           <button
@@ -180,7 +197,14 @@ const App: React.FC = () => {
         </div>
       </header>
 
+      {workspace === 'studies' && (
+        <main className="flex-1 p-6 max-w-[1720px] w-full mx-auto">
+          <StudyView />
+        </main>
+      )}
+
       {/* Main Workspace Layout */}
+      {workspace === 'demo' && (
       <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-[1720px] w-full mx-auto">
         {/* Left Column: Visualizer & Timeline Scrubber (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-4 min-h-[580px]">
@@ -266,6 +290,7 @@ const App: React.FC = () => {
           />
         </div>
       </main>
+      )}
     </div>
   );
 };
