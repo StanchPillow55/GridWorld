@@ -64,7 +64,12 @@ def _read_json(path: Path) -> object:
 
 
 def load_discovery_archive(studies_dir: Optional[Path] = None) -> DiscoveryArchive:
-    """Load discovery rows. A sealed directory, or a sealed chronic filed as discovery, is refused."""
+    """Load grid discovery rows.
+
+    A sealed directory, or a sealed chronic filed as discovery, is refused.
+    Other domains, including the traffic pre-registration directory, are not
+    grid evidence and cannot revise the grid forecast cap.
+    """
     root = Path(studies_dir) if studies_dir is not None else DEFAULT_STUDIES_DIR
     _refuse_sealed_directory(root)
     archive = DiscoveryArchive()
@@ -72,13 +77,16 @@ def load_discovery_archive(studies_dir: Optional[Path] = None) -> DiscoveryArchi
         return archive
 
     for child in sorted(p for p in root.iterdir() if p.is_dir()):
-        if child.name == "sealed" or child.name.startswith("study_sealed") or child.name.startswith("."):
+        if child.name in {"sealed", "traffic"} or child.name.startswith("study_sealed") or child.name.startswith("."):
             continue
         space_path = child / "space.json"
         if not space_path.exists():
             continue
         space = _read_json(space_path)
         if not isinstance(space, dict):
+            continue
+        domain = space.get("domain")
+        if isinstance(domain, str) and domain != "grid2op.l2rpn_case14_sandbox":
             continue
         chronic_id = int(space.get("chronic_id", -1))
         if chronic_id in PUBLISHED_SEALED_CHRONICS:

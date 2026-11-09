@@ -58,3 +58,24 @@ Level 2 extends this foundation with:
 - **Hypothesis Refinement**: Tracking failure patterns across an append-only study archive without rewriting historical records.
 - **Cumulative Scientific Memory**: Learning domain heuristics from verified counterfactuals.
 These capabilities will be implemented only after Level 1 has been validated by independent audit.
+
+---
+
+## 7. Level 3 — Second Domain
+
+Level 1 is the closed case14 laboratory. Level 2 is the autonomous experimenter on that discovery split. Level 3 runs the same find-and-seal protocol on a second physical domain.
+
+The architecture named another Grid2Op case, such as an L2RPN WCCI or ICAPS environment, as the first electrical extension. That environment is not installed in this worktree. This milestone does not download one, and a second chronic of `l2rpn_case14_sandbox` is not a second domain. The domain that is run is a deterministic single-lane traffic corridor, `traffic.single_lane_corridor`. It has its own queue physics, action catalog, and jam rule. It does not share a reward or a forecast cap with the grid planner.
+
+### Pre-registered discovery
+`studies/traffic/discovery_space.json`. Route 1, seed 42, horizon 8, one capacity cut at step 2, disturbance ids 0–3 with residual capacities 3, 2, 1, and 0. Target `queue_planner`, baseline `noop`, catalog `[noop, meter]` in that order, per-decision forecast cap 3, catalog cap 2. Jam limit 5, base capacity 4, base inflow 3, meter inflow 1, initial queue 0. The capacity cut persists after the injection step. The official runner is `backend/app/lab/traffic/runner.py`. It does not call `ExperimentRunner`.
+
+### Sealed split
+`studies/traffic/sealed/manifest.json`, hash `78b9ccfbd2bd7d882f4728585af3f000e207b461f050053071f06804daaa5a89`. Routes 2 and 3, injection step 4, disturbance ids 4 and 5. Discovery and Level 2 memory must not open that directory or `studies/sealed/`. The default sealed path refuses unless the caller passes the token `user-authorized-traffic-sealed-eval`, that recorded hash, and a closed traffic discovery study. The grid token does not authorize this seal. Hash verification is not authorization. This milestone does not execute the traffic seal.
+
+### Labels and accounting
+A row is `non_trivial_failure` only when the queue planner ends before the horizon and do-nothing survives the full horizon. Do-nothing dying at the injection step is `outage_sufficient`. Any other joint failure keeps both horizons. A single-action swap that changes neither survival nor peak queue is `unexplained_by_single_action`, not exogenous. The study publishes every discovery row. Forecasts, model calls, tokens, and wall time stay four numbers. Malformed actions are `INVALID`.
+
+### Level 3 cycle
+The cycle walks `studies/traffic/discovery_space.json` only. It cannot see either seal. If every pre-registered disturbance already has an outcome, the cycle records `nothing_left_to_test` and does not invent disturbances. It does not raise the traffic forecast cap and it does not change the grid planner forecast cap of 5. The grid Level 2 cycle stays `no_revision`.
+

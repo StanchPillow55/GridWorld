@@ -1,0 +1,53 @@
+{
+  "manifest_id": "sealed_traffic_routes_2_3_step4_disturbances_4_5",
+  "domain": "traffic.single_lane_corridor",
+  "created_at": "2026-11-09T17:40:00Z",
+  "description": "Cryptographically sealed traffic evaluation. Discovery and Level 2 must not open this file. Hash verification is not authorization to run it.",
+  "physics": {
+    "jam_limit": 5,
+    "base_capacity": 4,
+    "base_inflow": 3,
+    "meter_inflow": 1,
+    "initial_queue": 0,
+    "forecast_budget": 3,
+    "catalog": ["noop", "meter"]
+  },
+  "sealed_scenarios": [
+    {
+      "scenario_id": "sealed_route2_disturbance4_step4",
+      "route_id": 2,
+      "disturbance_id": 4,
+      "residual_capacity": 2,
+      "seed": 42,
+      "horizon": 8,
+      "injection_step": 4
+    },
+    {
+      "scenario_id": "sealed_route2_disturbance5_step4",
+      "route_id": 2,
+      "disturbance_id": 5,
+      "residual_capacity": 0,
+      "seed": 42,
+      "horizon": 8,
+      "injection_step": 4
+    },
+    {
+      "scenario_id": "sealed_route3_disturbance4_step4",
+      "route_id": 3,
+      "disturbance_id": 4,
+      "residual_capacity": 2,
+      "seed": 42,
+      "horizon": 8,
+      "injection_step": 4
+    },
+    {
+      "scenario_id": "sealed_route3_disturbance5_step4",
+      "route_id": 3,
+      "disturbance_id": 5,
+      "residual_capacity": 0,
+      "seed": 42,
+      "horizon": 8,
+      "injection_step": 4
+    }
+  ]
+}
