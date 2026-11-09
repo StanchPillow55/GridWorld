@@ -7,6 +7,7 @@ name is not sent to the local Ollama server.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -35,6 +36,7 @@ class LLMJsonClient:
         self.ollama_url = ollama_url or os.getenv("OLLAMA_HOST", "http://localhost:11434")
         self.last_model: Optional[str] = None
         self.last_provider: Optional[str] = None
+        self.events: List[dict] = []
 
     def complete_json(self, messages: List[dict], usage: ResourceUsage) -> Optional[dict]:
         self.last_model = None
@@ -66,10 +68,12 @@ class LLMJsonClient:
             )
             latency = (time.perf_counter() - t0) * 1000.0
             if res.status_code != 200:
+                self._record_event(messages, res.text[:4000], f"openai:{self.openai_model}", parsed=False)
                 return None
             body = res.json()
             content = body["choices"][0]["message"]["content"]
             parsed = json.loads(content)
+            self._record_event(messages, content, f"openai:{self.openai_model}", parsed=True)
             token_usage = body.get("usage", {})
             prompt_tokens = token_usage.get("prompt_tokens", 0)
             completion_tokens = token_usage.get("completion_tokens", 0)
@@ -84,6 +88,7 @@ class LLMJsonClient:
             return parsed
         except Exception as exc:
             logger.warning("OpenAI call failed: %s", exc)
+            self._record_event(messages, None, f"openai:{self.openai_model}", parsed=False)
             return None
 
     def _ollama(self, messages: List[dict], usage: ResourceUsage) -> Optional[dict]:
@@ -98,10 +103,12 @@ class LLMJsonClient:
             res = requests.post(f"{self.ollama_url}/api/chat", json=payload, timeout=30)
             latency = (time.perf_counter() - t0) * 1000.0
             if res.status_code != 200:
+                self._record_event(messages, res.text[:4000], f"ollama:{self.ollama_model}", parsed=False)
                 return None
             data = res.json()
             content = data.get("message", {}).get("content", "{}")
             parsed = json.loads(content)
+            self._record_event(messages, content, f"ollama:{self.ollama_model}", parsed=True)
             prompt_tokens = data.get("prompt_eval_count", 0)
             completion_tokens = data.get("eval_count", 0)
             usage.model_calls += 1
@@ -114,4 +121,15 @@ class LLMJsonClient:
             return parsed
         except Exception as exc:
             logger.debug("Ollama call failed: %s", exc)
+            self._record_event(messages, None, f"ollama:{self.ollama_model}", parsed=False)
             return None
+
+    def _record_event(self, messages: List[dict], raw_output: Optional[str], source: str, parsed: bool) -> None:
+        payload = json.dumps(messages, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        self.events.append({
+            "prompt_sha256": hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+            "raw_output": raw_output,
+            "source": source,
+            "invoked": True,
+            "parsed": parsed and raw_output is not None,
+        })

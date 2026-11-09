@@ -37,6 +37,8 @@ class SimulationGuidedPlanner(BaseController):
         best_done = True
 
         for idx, candidate in enumerate(eval_candidates):
+            if self.resource_usage.simulation_calls >= self.forecast_budget:
+                break
             self.resource_usage.simulation_calls += 1
             proposal = ActionProposal(
                 action_id=candidate.action_id,

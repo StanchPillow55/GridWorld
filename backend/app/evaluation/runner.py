@@ -12,8 +12,10 @@ from backend.app.schemas import (
     ControllerType,
     ActionProposal,
     ActionType,
-    StepObservation
+    ModelCallEvent,
+    ScenarioConfig,
 )
+from backend.app.simulator.scenarios import BENCHMARK_SCENARIOS
 from backend.app.simulator.grid2op_adapter import Grid2OpAdapter
 from backend.app.simulator.scenarios import get_scenario
 from backend.app.controllers.noop import NoopController
@@ -41,6 +43,10 @@ def instantiate_controller(controller_type: ControllerType, forecast_budget: int
         raise ValueError(f"Unknown controller type: {controller_type}")
 
 
+class IllegalInterventionError(ValueError):
+    """Raised when a policy intervention asks for an action outside the legal catalog."""
+
+
 class DisturbanceExecutionError(RuntimeError):
     """Raised when physical disturbance injection fails or encounters numerical solver breakdown."""
     def __init__(self, message: str, step_idx: int, line_id: int, action: str, original_exc: Optional[Exception] = None):
@@ -62,8 +68,59 @@ class ExperimentRunner:
         with self._run_lock:
             return self._run_experiment(req)
 
+    def _forced_action(self, req: ExperimentRunRequest, step_idx: int, candidate_ids: set) -> Optional[ActionProposal]:
+        intervention = req.action_intervention
+        if intervention is None:
+            return None
+        if intervention.mode == "policy_intervention":
+            if step_idx != intervention.step:
+                return None
+            replacement = intervention.replacement.model_copy(deep=True)
+            repl_id = (replacement.action_id or "").upper()
+            legal = replacement.action_type == ActionType.NOOP or repl_id in candidate_ids
+            if not legal:
+                raise IllegalInterventionError(
+                    f"Policy intervention at step {step_idx} action {replacement.action_id!r} "
+                    "is not in the legal candidate catalog."
+                )
+            return replacement
+        if intervention.mode == "trajectory_replay":
+            if step_idx == intervention.step:
+                return intervention.replacement.model_copy(deep=True)
+            matches = [item.action for item in intervention.recorded_actions if item.step == step_idx]
+            if len(matches) != 1:
+                raise ValueError(
+                    f"Trajectory replay requires exactly one recorded controller action at step {step_idx}."
+                )
+            return matches[0].model_copy(deep=True)
+        raise ValueError(f"Unsupported intervention mode: {intervention.mode}")
+
+    def _resolve_scenario(self, req: ExperimentRunRequest) -> Tuple[ScenarioConfig, str]:
+        """
+        Catalog lookup is the default. An explicit scenario_config is authoritative
+        only when its id matches scenario_id. The catalog dict is never mutated.
+        """
+        catalog_ids = set(BENCHMARK_SCENARIOS)
+        if req.scenario_config is not None:
+            if req.scenario_config.id != req.scenario_id:
+                raise ValueError(
+                    f"scenario_id {req.scenario_id!r} does not match scenario_config.id "
+                    f"{req.scenario_config.id!r}. Both were supplied, so the effective "
+                    "identity is ambiguous and the run is refused."
+                )
+            scenario = req.scenario_config.model_copy(deep=True)
+            source = "scenario_config"
+        else:
+            scenario = get_scenario(req.scenario_id)
+            source = "catalog"
+        if set(BENCHMARK_SCENARIOS) != catalog_ids:
+            raise RuntimeError("BENCHMARK_SCENARIOS was mutated during scenario resolution.")
+        return scenario, source
+
     def _run_experiment(self, req: ExperimentRunRequest) -> Tuple[ExperimentRecord, ReplayData]:
-        scenario = get_scenario(req.scenario_id)
+        if req.catalog_cap < 1:
+            raise ValueError("catalog_cap must be at least 1.")
+        scenario, scenario_source = self._resolve_scenario(req)
         seed = req.seed if req.seed is not None else scenario.seed
         max_steps = req.max_steps if req.max_steps is not None else scenario.max_steps
 
@@ -99,6 +156,10 @@ class ExperimentRunner:
                     "Each disturbance consumes one environment step and must use its own timestep."
                 )
             disturbances_by_step[disturbance.step] = disturbance
+        if req.action_intervention is not None and req.action_intervention.step in disturbances_by_step:
+            raise ValueError(
+                f"Action intervention cannot target exogenous disturbance step {req.action_intervention.step}."
+            )
         env = self.adapter.env
 
         for step_idx in range(1, max_steps + 1):
@@ -156,26 +217,46 @@ class ExperimentRunner:
                     break
                 continue
 
-            # 2. Controller decision cycle
-            candidates = self.adapter.get_candidate_actions(obs)
+            # 2. Controller decision, or one sanctioned intervention. Both still
+            # take exactly one env.step below. Interventions are not a second physics path.
+            candidates = self.adapter.get_candidate_actions(obs, max_candidates=req.catalog_cap)
             candidate_ids = {c.action_id.upper() for c in candidates}
+            forced = self._forced_action(req, step_idx, candidate_ids)
+            model_events: List[ModelCallEvent] = []
 
-            proposal, proposal_records = controller.act(
-                observation=obs,
-                candidates=candidates,
-                adapter=self.adapter,
-                step_idx=step_idx
+            if forced is not None:
+                proposal = forced
+                proposal_records = []
+            else:
+                client = getattr(controller, "client", None)
+                if client is not None and hasattr(client, "events"):
+                    client.events.clear()
+                proposal, proposal_records = controller.act(
+                    observation=obs,
+                    candidates=candidates,
+                    adapter=self.adapter,
+                    step_idx=step_idx
+                )
+                if client is not None and hasattr(client, "events"):
+                    model_events = [ModelCallEvent.model_validate(evt) for evt in client.events]
+                    client.events.clear()
+
+            forced_replay = forced is not None and (
+                req.action_intervention is not None
+                and req.action_intervention.mode == "trajectory_replay"
             )
-
-            is_malformed = (
+            is_malformed = False if forced_replay else (
                 getattr(controller, "unknown_action_detected", False)
                 or proposal.action_id == "INVALID"
                 or (proposal.action_id is not None and proposal.action_id.upper() not in candidate_ids)
             )
 
             g2op_action, is_valid = self.adapter.create_grid2op_action(proposal)
-            if is_malformed or not is_valid:
+            proposed_invalid = bool(is_malformed or not is_valid)
+            if proposed_invalid:
                 invalid_actions += 1
+                # Safe physical no-op. The recorded proposal stays the rejected action.
+                g2op_action = env.action_space()
 
             # Step physical environment exactly once
             obs, reward, done, info = env.step(g2op_action)
@@ -206,6 +287,11 @@ class ExperimentRunner:
             )
             step_obs.proposals_history = proposal_records
             step_obs.forecast_verification = forecast_verif
+            step_obs.model_calls = model_events
+            step_obs.proposed_action_invalid = proposed_invalid
+            # A rejected proposal is applied as a safe no-op without calling that no-op
+            # the model's action or an offline fallback.
+            step_obs.physical_action = "SAFE_NOOP" if proposed_invalid else (proposal.action_id or "A0")
             steps.append(step_obs)
 
             if proposal.action_type != ActionType.NOOP:
@@ -243,7 +329,9 @@ class ExperimentRunner:
             actions_summary=actions_summary,
             forecast_budget=req.forecast_budget,
             max_proposals_per_step=req.max_proposals_per_step,
-            candidate_catalog_limit=8,
+            candidate_catalog_limit=req.catalog_cap,
+            effective_scenario_id=scenario.id,
+            scenario_source=scenario_source,
         )
 
         replay = build_replay_data(
