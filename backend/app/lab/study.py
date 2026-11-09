@@ -126,7 +126,7 @@ def execute_study(
     status = StudyStatus.DISCOVERY_CLOSED
     limitations = [
         "Level 1 discovery searched the pre-registered chronic-1 line outages only.",
-        "Sealed chronics 10 and 11 were not executed. Hash verification is not authorization.",
+        "This discovery study did not execute sealed chronics 10 and 11. Hash verification is not authorization.",
         "Direct LLM was not run as a matched arm.",
         "Resource categories are not summed into one budget.",
     ]

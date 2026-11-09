@@ -11,5 +11,5 @@
   "counterfactual": null,
   "sandbox_patch": null,
   "scoreboard": [],
-  "limitations": "Level 1 discovery searched the pre-registered chronic-1 line outages only. Sealed chronics 10 and 11 were not executed. Hash verification is not authorization. Direct LLM was not run as a matched arm. Resource categories are not summed into one budget. No attack met the strict non_trivial_failure rule (planner fails before the horizon while do-nothing survives it). negative_result is the study outcome. A separate sealed study is studies/study_sealed_chronics_10_11; its rows are not copied here."
+  "limitations": "Level 1 discovery searched the pre-registered chronic-1 line outages only. This discovery study did not execute sealed chronics 10 and 11. Hash verification is not authorization. Direct LLM was not run as a matched arm. Resource categories are not summed into one budget. No attack met the strict non_trivial_failure rule (planner fails before the horizon while do-nothing survives it). negative_result is the study outcome. A separate sealed study is studies/study_sealed_chronics_10_11; its rows are not copied here."
 }

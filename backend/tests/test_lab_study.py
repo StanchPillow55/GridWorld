@@ -16,7 +16,8 @@ def test_committed_discovery_study_is_negative_and_consistent():
     assert note.sandbox_patch is None
     assert note.scoreboard == []
     assert note.sealed_manifest_hash == registered_seal_hash()
-    assert "were not executed" in note.limitations
+    assert "This discovery study did not execute sealed chronics 10 and 11." in note.limitations
+    assert "studies/study_sealed_chronics_10_11" in note.limitations
     assert len(rows) == 20
     assert [row.line_id for row in rows] == list(range(20))
     for row in rows:
