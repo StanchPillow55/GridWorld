@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from backend.app.lab.discovery import classify_attack
 from backend.app.lab.traffic.discovery import DOMAIN, PUBLISHED_SEALED_DISTURBANCES, PUBLISHED_SEALED_ROUTES
 from backend.app.lab.traffic.physics import CorridorSpec
 from backend.app.lab.traffic.runner import noop_choose, planner_choose, run_episode
@@ -95,15 +96,36 @@ def _execute_authorized() -> Dict[str, Any]:
         )
         planner = run_episode(spec, planner_choose(spec))
         noop = run_episode(spec, noop_choose)
+        injection_step = int(scenario.get("injection_step", 4))
         rows.append({
             "scenario_id": scenario["scenario_id"],
             "route_id": route_id,
             "disturbance_id": disturbance_id,
+            "residual_capacity": int(scenario["residual_capacity"]),
+            "seed": int(scenario.get("seed", 42)),
+            "horizon": int(scenario.get("horizon", 8)),
+            "injection_step": injection_step,
             "planner_survived": planner.survived,
             "planner_survival_steps": planner.survival_steps,
+            "planner_peak_queue": planner.peak_queue,
             "noop_survived": noop.survived,
             "noop_survival_steps": noop.survival_steps,
+            "noop_peak_queue": noop.peak_queue,
+            "classification": classify_attack(
+                planner_survived=planner.survived,
+                noop_survived=noop.survived,
+                noop_steps=noop.survival_steps,
+                injection_step=injection_step,
+            ),
             "planner_resources": planner.resources(),
             "noop_resources": noop.resources(),
         })
-    return {"domain": DOMAIN, "executed": True, "rows": rows}
+    return {
+        "domain": DOMAIN,
+        "executed": True,
+        "administration": "same_author_preregistered",
+        "blinded": False,
+        "independently_administered": False,
+        "feeds_policy_selection": False,
+        "rows": rows,
+    }

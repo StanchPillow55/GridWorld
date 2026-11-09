@@ -401,3 +401,52 @@ def test_recorded_level3_notes_match_the_observed_run():
     assert cycle["scoreboard"] == []
     assert cycle["sealed_table"] == []
 
+
+def test_authorized_traffic_seal_stays_out_of_policy_memory(tmp_path):
+    manifest = Path("studies/traffic/sealed/manifest.json")
+    before = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    payload = evaluate_traffic_sealed(
+        authorization="user-authorized-traffic-sealed-eval",
+        discovery_closed=True,
+        manifest_hash=TRAFFIC_SEAL_HASH,
+    )
+    assert hashlib.sha256(manifest.read_bytes()).hexdigest() == before == TRAFFIC_SEAL_HASH
+    assert payload["administration"] == "same_author_preregistered"
+    assert payload["blinded"] is False
+    assert payload["independently_administered"] is False
+    assert payload["feeds_policy_selection"] is False
+    assert len(payload["rows"]) == 4
+    assert {row["route_id"] for row in payload["rows"]} == {2, 3}
+    assert {row["disturbance_id"] for row in payload["rows"]} == {4, 5}
+    for row in payload["rows"]:
+        assert set(row["planner_resources"]) == RESOURCE_KEYS
+        assert set(row["noop_resources"]) == RESOURCE_KEYS
+        assert row["classification"] in {
+            "non_trivial_failure",
+            "planner_survived",
+            "outage_sufficient",
+            "both_failed_distinct_horizons",
+        }
+
+    studies = tmp_path / "studies"
+    planted = studies / "study_sealed_traffic_routes_2_3"
+    planted.mkdir(parents=True)
+    (planted / "space.json").write_text(
+        json.dumps({"domain": "traffic.single_lane_corridor", "route_id": 2, "injection_step": 4, "chronic_id": 1}),
+        encoding="utf-8",
+    )
+    (planted / "search.json").write_text(
+        json.dumps([{
+            "line_id": 4,
+            "disturbance_id": 4,
+            "route_id": 2,
+            "injection_step": 4,
+            "classification": "non_trivial_failure",
+            "planner_survived": False,
+            "noop_survived": True,
+        }]),
+        encoding="utf-8",
+    )
+    assert load_traffic_archive(studies).rows == []
+    assert load_discovery_archive(studies).rows == []
+
