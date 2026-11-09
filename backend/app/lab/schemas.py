@@ -45,7 +45,12 @@ class DiscoveryRow(BaseModel):
     noop_peak_rho: float = Field(..., description="Peak transmission line loading under Do-Nothing.")
     classification: str = Field(
         ...,
-        description="One of: 'non_trivial_failure', 'outage_sufficient', 'planner_survived'."
+        description=(
+            "non_trivial_failure only when the planner fails before the horizon and do-nothing "
+            "survives the whole horizon; outage_sufficient when do-nothing fails at the injection "
+            "step; planner_survived when the planner finishes the horizon; "
+            "both_failed_distinct_horizons when both fail on different timings; error when a run failed."
+        ),
     )
     replay_divergence: float = Field(0.0, description="Max divergence observed in fresh environment re-execution.")
     resource_vector: BudgetVector = Field(default_factory=BudgetVector)
@@ -83,6 +88,8 @@ class CounterfactualResult(BaseModel):
         description="One of: 'causal_candidate', 'unexplained_by_single_action', 'exogenous_collapse'."
     )
     is_positive_control: bool = Field(False, description="Whether this evaluation is a known baseline control (e.g. Chronic 3 Line 7).")
+    later_actions_invalid: int = Field(0, description="Recorded actions that were physically illegal after the substitution.")
+    survival_changed: bool = Field(False, description="True when survival steps or the survived flag changed. Independent of the loading delta.")
 
 
 class SandboxPolicyResult(BaseModel):

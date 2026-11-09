@@ -71,8 +71,26 @@ class StudyLedger:
         meta_file.write_text(json.dumps(meta_data, indent=2), encoding="utf-8")
         return study_dir
 
+    def _reject_if_final(self, study_id: str) -> None:
+        note_file = self._get_study_dir(study_id) / "note.json"
+        if note_file.exists():
+            raise StudyLedgerError(
+                f"Study '{study_id}' already has note.json. Refusing to rewrite discovery records."
+            )
+
+    def set_status(self, study_id: str, status: StudyStatus) -> None:
+        """Update status metadata. The finalized note.json is a separate append-only record."""
+        study_dir = self._get_study_dir(study_id)
+        meta_file = study_dir / "meta.json"
+        if not meta_file.exists():
+            raise FileNotFoundError(f"Study metadata not found: {meta_file}")
+        meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        meta["status"] = status.value
+        meta_file.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
     def save_search_table(self, study_id: str, rows: List[DiscoveryRow]) -> Path:
         """Persist the complete discovery search table across all evaluated disturbance attacks."""
+        self._reject_if_final(study_id)
         study_dir = self._get_study_dir(study_id)
         if not study_dir.exists():
             raise FileNotFoundError(f"Study directory not found: {study_dir}")
@@ -93,6 +111,7 @@ class StudyLedger:
 
     def save_counterfactuals(self, study_id: str, results: List[CounterfactualResult]) -> Path:
         """Persist trajectory intervention counterfactual diagnoses."""
+        self._reject_if_final(study_id)
         study_dir = self._get_study_dir(study_id)
         if not study_dir.exists():
             raise FileNotFoundError(f"Study directory not found: {study_dir}")
@@ -104,6 +123,7 @@ class StudyLedger:
 
     def save_sandbox(self, study_id: str, result: SandboxPolicyResult) -> Path:
         """Persist policy intervention sandbox results."""
+        self._reject_if_final(study_id)
         study_dir = self._get_study_dir(study_id)
         if not study_dir.exists():
             raise FileNotFoundError(f"Study directory not found: {study_dir}")
@@ -114,6 +134,7 @@ class StudyLedger:
 
     def save_scoreboard(self, study_id: str, entries: List[ScoreboardEntry]) -> Path:
         """Persist matched evaluation scoreboard results across sealed scenarios."""
+        self._reject_if_final(study_id)
         study_dir = self._get_study_dir(study_id)
         if not study_dir.exists():
             raise FileNotFoundError(f"Study directory not found: {study_dir}")
