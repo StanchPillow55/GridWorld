@@ -1,0 +1,9 @@
+{
+  "study_id": "study_sealed_chronics_10_11",
+  "status": "validation_closed",
+  "split": "sealed",
+  "sealed_manifest_hash": "550d5d29de1a327232fb756310fba53e77a1b655194ea49485edecc0de027a60",
+  "manifest_id": "sealed_case14_chronics10_11_step4_lines0_5_9",
+  "direct_llm_status": "ran as unmatched arm",
+  "git_commit": "1bae0e2792d86eeb4f904a2995cac0931db920a9"
+}

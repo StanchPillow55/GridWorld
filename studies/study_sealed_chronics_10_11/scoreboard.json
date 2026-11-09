@@ -1,0 +1,308 @@
+[
+  {
+    "controller_name": "simulation_planner",
+    "matched": true,
+    "scenario_id": "sealed_chronic10_line0_step4",
+    "chronic_id": 10,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.7674,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 71.56
+    }
+  },
+  {
+    "controller_name": "noop",
+    "matched": false,
+    "scenario_id": "sealed_chronic10_line0_step4",
+    "chronic_id": 10,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.7667,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 7.92
+    }
+  },
+  {
+    "controller_name": "simulation_planner",
+    "matched": true,
+    "scenario_id": "sealed_chronic10_line5_step4",
+    "chronic_id": 10,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.7724,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 68.98
+    }
+  },
+  {
+    "controller_name": "noop",
+    "matched": false,
+    "scenario_id": "sealed_chronic10_line5_step4",
+    "chronic_id": 10,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.7998,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 8.2
+    }
+  },
+  {
+    "controller_name": "simulation_planner",
+    "matched": true,
+    "scenario_id": "sealed_chronic10_line9_step4",
+    "chronic_id": 10,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 1.6786,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 69.06
+    }
+  },
+  {
+    "controller_name": "noop",
+    "matched": false,
+    "scenario_id": "sealed_chronic10_line9_step4",
+    "chronic_id": 10,
+    "survived": false,
+    "survival_steps": 6,
+    "max_steps": 10,
+    "peak_rho": 1.6735,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 5.01
+    }
+  },
+  {
+    "controller_name": "simulation_planner",
+    "matched": true,
+    "scenario_id": "sealed_chronic11_line0_step4",
+    "chronic_id": 11,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.8591,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 68.57
+    }
+  },
+  {
+    "controller_name": "noop",
+    "matched": false,
+    "scenario_id": "sealed_chronic11_line0_step4",
+    "chronic_id": 11,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.85,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 7.77
+    }
+  },
+  {
+    "controller_name": "simulation_planner",
+    "matched": true,
+    "scenario_id": "sealed_chronic11_line5_step4",
+    "chronic_id": 11,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.8722,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 70.35
+    }
+  },
+  {
+    "controller_name": "noop",
+    "matched": false,
+    "scenario_id": "sealed_chronic11_line5_step4",
+    "chronic_id": 11,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 0.9381,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 7.88
+    }
+  },
+  {
+    "controller_name": "simulation_planner",
+    "matched": true,
+    "scenario_id": "sealed_chronic11_line9_step4",
+    "chronic_id": 11,
+    "survived": true,
+    "survival_steps": 10,
+    "max_steps": 10,
+    "peak_rho": 1.7289,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 68.9
+    }
+  },
+  {
+    "controller_name": "noop",
+    "matched": false,
+    "scenario_id": "sealed_chronic11_line9_step4",
+    "chronic_id": 11,
+    "survived": false,
+    "survival_steps": 6,
+    "max_steps": 10,
+    "peak_rho": 1.7226,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 5.04
+    }
+  },
+  {
+    "controller_name": "direct_llm",
+    "matched": false,
+    "scenario_id": "sealed_chronic10_line0_step4",
+    "chronic_id": 10,
+    "survived": false,
+    "survival_steps": 5,
+    "max_steps": 10,
+    "peak_rho": 1.6969,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 4,
+      "prompt_tokens": 1476,
+      "completion_tokens": 219,
+      "wall_time_ms": 25184.92
+    }
+  },
+  {
+    "controller_name": "direct_llm",
+    "matched": false,
+    "scenario_id": "sealed_chronic10_line5_step4",
+    "chronic_id": 10,
+    "survived": false,
+    "survival_steps": 5,
+    "max_steps": 10,
+    "peak_rho": 1.1614,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 4,
+      "prompt_tokens": 1486,
+      "completion_tokens": 230,
+      "wall_time_ms": 20598.67
+    }
+  },
+  {
+    "controller_name": "direct_llm",
+    "matched": false,
+    "scenario_id": "sealed_chronic10_line9_step4",
+    "chronic_id": 10,
+    "survived": false,
+    "survival_steps": 5,
+    "max_steps": 10,
+    "peak_rho": 1.6969,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 4,
+      "prompt_tokens": 1486,
+      "completion_tokens": 215,
+      "wall_time_ms": 23192.16
+    }
+  },
+  {
+    "controller_name": "direct_llm",
+    "matched": false,
+    "scenario_id": "sealed_chronic11_line0_step4",
+    "chronic_id": 11,
+    "survived": false,
+    "survival_steps": 2,
+    "max_steps": 10,
+    "peak_rho": 0.9712,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 2,
+      "prompt_tokens": 748,
+      "completion_tokens": 119,
+      "wall_time_ms": 13631.1
+    }
+  },
+  {
+    "controller_name": "direct_llm",
+    "matched": false,
+    "scenario_id": "sealed_chronic11_line5_step4",
+    "chronic_id": 11,
+    "survived": false,
+    "survival_steps": 6,
+    "max_steps": 10,
+    "peak_rho": 0.9894,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 5,
+      "prompt_tokens": 1845,
+      "completion_tokens": 310,
+      "wall_time_ms": 33288.72
+    }
+  },
+  {
+    "controller_name": "direct_llm",
+    "matched": false,
+    "scenario_id": "sealed_chronic11_line9_step4",
+    "chronic_id": 11,
+    "survived": false,
+    "survival_steps": 3,
+    "max_steps": 10,
+    "peak_rho": 0.9925,
+    "resource_vector": {
+      "simulation_calls": 0,
+      "model_calls": 3,
+      "prompt_tokens": 1107,
+      "completion_tokens": 200,
+      "wall_time_ms": 17904.87
+    }
+  }
+]
