@@ -1,0 +1,26 @@
+{
+  "study_id": "study_level3_traffic_cycle",
+  "domain": "traffic.single_lane_corridor",
+  "created_at": "2026-11-09T17:53:30+00:00",
+  "git_commit": "33bbebf21db858bfa18696a0a2d537a92d886c87",
+  "discovery_space_id": "traffic_route1_step2_disturbances_0_3",
+  "sealed_manifest_hash": "78b9ccfbd2bd7d882f4728585af3f000e207b461f050053071f06804daaa5a89",
+  "status": "completed",
+  "outcome": "nothing_left_to_test",
+  "reported_case": null,
+  "counterfactual": null,
+  "sandbox_patch": null,
+  "scoreboard": [],
+  "sealed_table": [],
+  "level2": {
+    "acquisition": "nothing_left_to_test",
+    "revision": "no_revision",
+    "forecast_cap": 3,
+    "prior_forecast_cap": 3,
+    "prompt_hash": "a0c315661ea144ff42e48fc8967b0b427925cfd9c4631f28f74cb5106793cab5",
+    "prior_prompt_hash": "a0c315661ea144ff42e48fc8967b0b427925cfd9c4631f28f74cb5106793cab5",
+    "trial_line_id": null,
+    "reason": "Every disturbance in the pre-registered traffic discovery space already has an outcome. The traffic discovery archive has no non-trivial failure. The forecast cap is not increased."
+  },
+  "limitations": "The traffic cycle read traffic discovery rows only. It did not open the grid seal or the traffic seal, and sealed metrics were not used to rank disturbances. Acquisition walks studies/traffic/discovery_space.json in pre-registered order and does not invent disturbances. It does not walk the grid discovery space and it does not change the grid planner forecast cap of 5. When a trial is run, level2.trial_line_id is the traffic disturbance id, not a grid line. Acquisition status is nothing_left_to_test. Every disturbance in the pre-registered traffic discovery space already has an outcome. Revision status is no_revision. The traffic discovery archive has no non-trivial failure. The forecast cap is not increased. The traffic forecast cap stays 3. Prior cap was 3. The corridor policy hash is unchanged. No extra disturbance was run."
+}

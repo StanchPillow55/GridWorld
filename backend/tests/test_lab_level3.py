@@ -374,3 +374,30 @@ def test_traffic_revision_does_not_raise_its_cap():
     with pytest.raises(ValueError):
         from backend.app.lab.revision import revise
         revise(load_discovery_archive(), forecast_cap=6)
+
+
+def test_recorded_level3_notes_match_the_observed_run():
+    discovery = json.loads(Path("studies/study_level3_traffic_discovery/note.json").read_text(encoding="utf-8"))
+    cycle = json.loads(Path("studies/study_level3_traffic_cycle/note.json").read_text(encoding="utf-8"))
+    rows = json.loads(Path("studies/study_level3_traffic_discovery/search.json").read_text(encoding="utf-8"))
+    assert discovery["git_commit"] == "33bbebf21db858bfa18696a0a2d537a92d886c87"
+    assert discovery["domain"] == "traffic.single_lane_corridor"
+    assert discovery["status"] == "discovery_closed"
+    assert discovery["outcome"] == "negative_result"
+    assert discovery["scoreboard"] == []
+    assert discovery["sealed_table"] == []
+    assert discovery["sealed_manifest_hash"] == TRAFFIC_SEAL_HASH
+    assert [row["classification"] for row in rows] == [
+        "planner_survived",
+        "planner_survived",
+        "planner_survived",
+        "both_failed_distinct_horizons",
+    ]
+    assert cycle["git_commit"] == discovery["git_commit"]
+    assert cycle["outcome"] == "nothing_left_to_test"
+    assert cycle["status"] == "completed"
+    assert cycle["level2"]["revision"] == "no_revision"
+    assert cycle["level2"]["forecast_cap"] == 3
+    assert cycle["scoreboard"] == []
+    assert cycle["sealed_table"] == []
+
