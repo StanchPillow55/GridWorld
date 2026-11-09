@@ -117,6 +117,42 @@ class ScoreboardEntry(BaseModel):
     resource_vector: BudgetVector = Field(default_factory=BudgetVector)
 
 
+class ResourceFourVector(BaseModel):
+    """Forecasts, model calls, tokens, and wall time, kept as four separate numbers."""
+    forecasts: int = 0
+    model_calls: int = 0
+    tokens: int = 0
+    wall_time_ms: float = 0.0
+
+
+class SealedComparisonRow(BaseModel):
+    """One sealed manifest row: unpatched planner, do-nothing control, and classification."""
+    scenario_id: str
+    chronic_id: int
+    line_id: int
+    injection_step: int
+    seed: int
+    horizon: int
+    planner_survived: bool
+    planner_survival_steps: int
+    planner_peak_rho: float
+    noop_survived: bool
+    noop_survival_steps: int
+    noop_peak_rho: float
+    classification: str
+    planner_resources: ResourceFourVector = Field(default_factory=ResourceFourVector)
+    noop_resources: ResourceFourVector = Field(default_factory=ResourceFourVector)
+    planner_error: Optional[str] = None
+    noop_error: Optional[str] = None
+    direct_llm_included: bool = False
+    direct_llm_survived: Optional[bool] = None
+    direct_llm_survival_steps: Optional[int] = None
+    direct_llm_peak_rho: Optional[float] = None
+    direct_llm_resources: Optional[ResourceFourVector] = None
+    direct_llm_fallback_used: Optional[bool] = None
+    direct_llm_note: Optional[str] = None
+
+
 class StudyNote(BaseModel):
     """Final auditable research artifact summarizing a complete discovery laboratory study."""
     study_id: str
@@ -131,6 +167,7 @@ class StudyNote(BaseModel):
     counterfactual: Optional[CounterfactualResult] = None
     sandbox_patch: Optional[SandboxPolicyResult] = None
     scoreboard: List[ScoreboardEntry] = Field(default_factory=list)
+    sealed_table: List[SealedComparisonRow] = Field(default_factory=list)
     limitations: str = Field(
         "Simulation environment is a quasi-steady AC/DC power-flow on a 14-bus test grid. "
         "Findings evaluate algorithmic lookahead resilience, not utility operational security."
