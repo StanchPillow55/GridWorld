@@ -164,6 +164,11 @@ class Level2Record(BaseModel):
     prior_prompt_hash: str
     trial_line_id: Optional[int] = None
     reason: str
+    prior: Optional[str] = None
+    epistemic_uncertainty: Optional[str] = None
+    memory: Optional[str] = None
+    resources: Optional[ResourceFourVector] = None
+    live_adaptive_discovery: Optional[str] = None
 
 
 class StudyNote(BaseModel):
