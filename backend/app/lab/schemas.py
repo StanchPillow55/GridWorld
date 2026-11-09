@@ -30,6 +30,7 @@ class StudyOutcome(str, Enum):
     EXOGENOUS_COLLAPSE = "exogenous_collapse"
     UNEXPLAINED_BY_SINGLE_ACTION = "unexplained_by_single_action"
     NEGATIVE_RESULT = "negative_result"
+    NOTHING_LEFT_TO_TEST = "nothing_left_to_test"
 
 
 class DiscoveryRow(BaseModel):
@@ -153,6 +154,18 @@ class SealedComparisonRow(BaseModel):
     direct_llm_note: Optional[str] = None
 
 
+class Level2Record(BaseModel):
+    """One Level 2 acquisition and revision decision. It does not contain sealed rows."""
+    acquisition: str
+    revision: str
+    forecast_cap: int
+    prior_forecast_cap: int
+    prompt_hash: str
+    prior_prompt_hash: str
+    trial_line_id: Optional[int] = None
+    reason: str
+
+
 class StudyNote(BaseModel):
     """Final auditable research artifact summarizing a complete discovery laboratory study."""
     study_id: str
@@ -168,6 +181,7 @@ class StudyNote(BaseModel):
     sandbox_patch: Optional[SandboxPolicyResult] = None
     scoreboard: List[ScoreboardEntry] = Field(default_factory=list)
     sealed_table: List[SealedComparisonRow] = Field(default_factory=list)
+    level2: Optional[Level2Record] = None
     limitations: str = Field(
         "Simulation environment is a quasi-steady AC/DC power-flow on a 14-bus test grid. "
         "Findings evaluate algorithmic lookahead resilience, not utility operational security."
