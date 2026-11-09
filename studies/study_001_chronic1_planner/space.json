@@ -1,0 +1,38 @@
+{
+  "space_id": "case14_chronic1_step2_lines0_19",
+  "domain": "grid2op.l2rpn_case14_sandbox",
+  "env_name": "l2rpn_case14_sandbox",
+  "chronic_id": 1,
+  "seed": 42,
+  "horizon": 10,
+  "injection_step": 2,
+  "candidate_lines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "target_controller": "simulation_planner",
+  "baseline_controller": "noop",
+  "budgets": {
+    "forecast_budget": 5,
+    "catalog_cap": 8
+  },
+  "description": "Pre-registered exhaustive single-line outage exploration on Chronic 0001 at step 2 across lines 0 to 19 for simulation_planner vs noop."
+}
