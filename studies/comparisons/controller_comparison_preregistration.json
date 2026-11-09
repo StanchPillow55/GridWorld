@@ -1,0 +1,52 @@
+{
+  "comparison_id": "dev_chronic_0003_direct_refinement_planner",
+  "status": "preregistered_not_run",
+  "blocked_reason": "The local model endpoint at http://127.0.0.1:11434 did not answer on 2026-11-09. No controller episode was run for this comparison, and no survival number was filled in.",
+  "scenario_id": "dev_chronic_0003_overload",
+  "split": "dev",
+  "chronic_id": 3,
+  "seed": 42,
+  "max_steps": 10,
+  "catalog_cap": 8,
+  "disturbances": [],
+  "controllers": [
+    {
+      "controller_type": "noop",
+      "role": "triviality_control",
+      "forecast_budget": 0,
+      "matched": false
+    },
+    {
+      "controller_type": "simulation_planner",
+      "role": "numerical_planning",
+      "forecast_budget": 5,
+      "matched_forecast_cap_with": ["refinement_llm"]
+    },
+    {
+      "controller_type": "direct_llm",
+      "role": "direct_action",
+      "forecast_budget": 0,
+      "model": "llama3.2:latest",
+      "matched": false
+    },
+    {
+      "controller_type": "refinement_llm",
+      "role": "simulator_feedback",
+      "forecast_budget": 5,
+      "max_proposals_per_step": 3,
+      "model": "llama3.2:latest",
+      "matched_forecast_cap_with": ["simulation_planner"]
+    }
+  ],
+  "resource_fields": ["forecasts", "model_calls", "tokens", "wall_time_ms"],
+  "resources_are_not_summed": true,
+  "equal_forecast_cap_is_not_equal_total_compute": true,
+  "excluded": [
+    "studies/sealed/manifest.json",
+    "chronics 10 and 11",
+    "studies/traffic/sealed/manifest.json",
+    "heldout_chronic_0000_normal",
+    "heldout_chronic_0002_corridor"
+  ],
+  "limits": "dev_chronic_0003_overload was visible while the planner was written. This comparison is a controlled development run, not a sealed generalization test. A missing model response is a failed arm, not a fabricated survival."
+}
