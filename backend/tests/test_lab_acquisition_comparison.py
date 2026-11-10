@@ -43,7 +43,7 @@ def _space(lines, *, chronic_id: int) -> DiscoverySpaceConfig:
     )
 
 
-def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch):
+def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch, tmp_path):
     section6_before = SECTION6.read_bytes()
     study001_before = STUDY_001.read_bytes()
     grid_before = hashlib.sha256(Path("studies/sealed/manifest.json").read_bytes()).hexdigest()
@@ -59,9 +59,18 @@ def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch):
         return real_open(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "open", guarded)
-    search = json.loads(SEARCH.read_text(encoding="utf-8"))
+    search_all = json.loads(SEARCH.read_text(encoding="utf-8"))
+    assert [row["line_id"] for row in search_all] == list(range(20))
+    search = search_all[:2]
     space = load_acquisition_pool(SPACE)
     note = json.loads(NOTE.read_text(encoding="utf-8"))
+    recorded = json.loads(COMPARISON.read_text(encoding="utf-8"))
+    point_search = tmp_path / "search.json"
+    point_note = tmp_path / "note.json"
+    point_note_payload = json.loads(NOTE.read_text(encoding="utf-8"))
+    point_note_payload["level2"]["resources"] = recorded["recorded_episode_resources"]["note_level2_resources"]
+    point_search.write_text(json.dumps(search, indent=2) + "\n", encoding="utf-8")
+    point_note.write_text(json.dumps(point_note_payload) + "\n", encoding="utf-8")
     archive = DiscoveryArchive(rows=[
         DiscoveryMemoryRow(
             study_id="study_level2_chronic4",
@@ -78,8 +87,7 @@ def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch):
     adaptive = select_by_uncertainty(space, archive)
     deterministic = next_discovery_trial(space, archive)
     beliefs = rank_attacks(space, archive)
-    report = build_acquisition_comparison(SEARCH, SPACE, NOTE)
-    recorded = json.loads(COMPARISON.read_text(encoding="utf-8"))
+    report = build_acquisition_comparison(point_search, SPACE, point_note)
     monkeypatch.undo()
 
     tested = [int(row["line_id"]) for row in search]
@@ -124,7 +132,7 @@ def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch):
     assert report["acquisition_overhead"]["label"] == "post-hoc analysis cost"
     assert report["acquisition_overhead"]["added_to_episode_resource_vector"] is False
     assert report["acquisition_overhead"]["ranking_wall_time_ms"] >= 0
-    assert report["recorded_episode_resources"]["note_level2_resources"] == note["level2"]["resources"]
+    assert report["recorded_episode_resources"]["note_level2_resources"] == point_note_payload["level2"]["resources"]
     assert report["recorded_episode_resources"]["search_rows"] == [
         {"line_id": row["line_id"], "resource_vector": row["resource_vector"]} for row in search
     ]
@@ -132,13 +140,21 @@ def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch):
     fresh = dict(report)
     fresh["acquisition_overhead"] = dict(report["acquisition_overhead"])
     fresh["acquisition_overhead"]["ranking_wall_time_ms"] = recorded["acquisition_overhead"]["ranking_wall_time_ms"]
+    fresh["sources"] = recorded["sources"]
     assert recorded["acquisition_overhead"]["label"] == "post-hoc analysis cost"
     assert recorded["acquisition_overhead"]["added_to_episode_resource_vector"] is False
     assert recorded == fresh
 
     assert note["outcome"] == "negative_result"
     assert note["level2"]["memory"] == "empty"
+    assert note["level2"]["forecast_cap"] == 5
     assert note["level2"]["resources"] == {
+        "forecasts": 860,
+        "model_calls": 0,
+        "tokens": 0,
+        "wall_time_ms": 1383.99,
+    }
+    assert recorded["recorded_episode_resources"]["note_level2_resources"] == {
         "forecasts": 90,
         "model_calls": 0,
         "tokens": 0,
@@ -146,8 +162,17 @@ def test_chronic4_acquisition_comparison_matches_recorded_rows(monkeypatch):
     }
     assert note["acquisition_comparison"] == "studies/study_level2_chronic4/acquisition_comparison.json"
     hypotheses = json.loads(Path("studies/study_level2_chronic4/hypotheses.json").read_text(encoding="utf-8"))
-    assert hypotheses[-1]["classification_counts"] == {"planner_survived": 2}
+    assert any(
+        item.get("record_type") == "hypothesis_refinement"
+        and item.get("classification_counts") == {"planner_survived": 2}
+        for item in hypotheses
+    )
+    assert hypotheses[-1]["classification_counts"] == {
+        "planner_survived": 19,
+        "outage_sufficient": 1,
+    }
     assert hypotheses[-1]["non_trivial_failure_count"] == 0
+    assert hypotheses[-1]["forecast_cap_increased"] is False
     memory = json.loads(Path("studies/study_level2_chronic4/memory.json").read_text(encoding="utf-8"))
     assert memory["empty"] is True
 

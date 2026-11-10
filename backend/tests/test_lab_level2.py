@@ -181,7 +181,7 @@ def test_real_discovery_archive_is_exhausted_and_unrevised():
     assert STUDY_ID in archive.negative_studies
     assert "study_sealed_chronics_10_11" not in archive.study_outcomes
     assert {row.chronic_id for row in archive.rows if row.study_id != "study_level2_chronic4"} == {1}
-    assert {row.line_id for row in archive.rows if row.study_id == "study_level2_chronic4"} == {0, 1}
+    assert {row.line_id for row in archive.rows if row.study_id == "study_level2_chronic4"} == set(range(20))
     assert decision.status == "nothing_left_to_test"
     assert revision.status == "no_revision"
     assert revision.forecast_cap == 5
