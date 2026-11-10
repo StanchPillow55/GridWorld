@@ -2,6 +2,9 @@
   "comparison_id": "dev_chronic_0003_direct_refinement_planner",
   "status": "preregistered_not_run",
   "blocked_reason": "The local model endpoint at http://127.0.0.1:11434 did not answer on 2026-11-09. No controller episode was run for this comparison, and no survival number was filled in.",
+  "blocker_log": [
+    "2026-11-09 21:33 -0800: Probe of http://127.0.0.1:11434/api/tags with a 3-second timeout failed to connect (curl could not connect to 127.0.0.1 port 11434). llama3.2:latest was not observed. No controller episode was run, and no survival number was filled in."
+  ],
   "scenario_id": "dev_chronic_0003_overload",
   "split": "dev",
   "chronic_id": 3,
