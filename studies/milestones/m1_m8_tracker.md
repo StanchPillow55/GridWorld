@@ -4,6 +4,8 @@ Observed 2026-11-09 on `/Users/bradleyharaguchi/GridWorld-research`, branch `res
 
 M6 was updated later the same day, after Studies commit `66934c2b824d9664ce196b1e6f9968151f23d896`. Checkout commands and the pytest and frontend-build checks are in `studies/reproduction.md`. The protected refs below were checked again and were still at these SHAs and hashes. This update does not add a scientific result.
 
+The controller endpoint was probed again later the same day. At 2026-11-09 21:33 -0800, `http://127.0.0.1:11434/api/tags` failed to connect, and `llama3.2:latest` was not observed. Commit `0dd199a04db25fabca807273e6c9166c06b75ba2` appends that blocker. Status stays `preregistered_not_run`. No survival number was filled in. `studies/acceptance/research_package.md` and `studies/release/readiness.md` package the record at that commit. They do not add a scientific result. The protected refs below were checked again with this package and left in place.
+
 Protected refs checked and left in place:
 
 | Ref or file | Observed |
@@ -26,7 +28,7 @@ Protected refs checked and left in place:
 - `studies/study_level2_chronic4/note.json`: `negative_result` on the two-step chronic-4 development trace. Memory `empty`. The original chronic-1 live discovery remains `not_demonstrated`. This is not independent validation, and two episodes are not a claim of sample efficiency or of autonomous discovery over the whole space.
 - `studies/study_sealed_traffic_routes_2_3/note.json`: `validation_closed`, `negative_result`, `administration` `same_author_preregistered`, `blinded` false, `independently_administered` false, `feeds_policy_selection` false. Not independent validation.
 - `studies/domains/second_electrical_environment.md`: only `l2rpn_case14_sandbox` is installed. No second Grid2Op case was run.
-- `studies/comparisons/controller_comparison_preregistration.json`: `preregistered_not_run`. The endpoint `http://127.0.0.1:11434` did not answer. No survival number was filled in.
+- `studies/comparisons/controller_comparison_preregistration.json`: `preregistered_not_run`. The endpoint `http://127.0.0.1:11434` did not answer on the earlier probe, and the 21:33 -0800 probe of `/api/tags` failed to connect. No survival number was filled in.
 
 The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal same-line review with verdict ACCEPT WITH GAPS. It is not independent validation and it is not an additional experiment.
 
@@ -43,7 +45,7 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 ## M2 — Protocol section 6 Level 2 experimenter
 
 - Status: EXPERIMENTALLY VERIFIED only for the two-step chronic-4 development trace
-- Latest SHA: registration `ae41bc5e448f9a87480c2bfc19bb61250e3a4333`. Ranking code remains `2a48abaaa9c5ebddc03415d35e46623a00b76e36`. The runner code was not changed before the episodes. The trace commit records the two episodes.
+- Latest SHA: trace `56e86d1c347d20d3466bbbbba9d227cd55925b3e`. Registration `ae41bc5e448f9a87480c2bfc19bb61250e3a4333`. Ranking code remains `2a48abaaa9c5ebddc03415d35e46623a00b76e36`. The runner code was not changed before the episodes. The note's `git_commit` stays the registration SHA.
 - Evidence: `studies/development/discovery_space.json`, `studies/study_level2_chronic4/search.json`, `studies/study_level2_chronic4/hypotheses.json`, `studies/study_level2_chronic4/memory.json`, `studies/study_level2_chronic4/note.json`, `backend/tests/test_lab_development_trace.py`, `backend/app/lab/acquisition.py`
 - Accomplished: the chronic-4 space was registered before any episode. It was not chosen from sealed outcomes. Two physical episodes then ran through `ExperimentRunner` with `simulation_planner` and `noop`, horizon 10, seed 42, forecast cap 5. The pool was `studies/development/discovery_space.json` only. Beta(1, 1) posterior variance, tie-break lowest line id, selected line 0 and then line 1. Both rows are `planner_survived`, with planner steps 10 and noop steps 10. Neither row is `non_trivial_failure`. Both hypotheses are negative, and no cause was inferred. Memory stored nothing. Outcome `negative_result`. The second selection, line 1, differed from a fresh Beta(1, 1) tie-break, which still selects line 0 when this study's rows are removed.
 - Remaining: the original chronic-1 live discovery remains `not_demonstrated`. `studies/study_level2_section6/note.json` still says `nothing_left_to_test` and `live_adaptive_discovery` `not_demonstrated`. Lines 2 through 19 were not run. Two episodes are not a claim of sample efficiency or of autonomous discovery over the whole space. This is not independent validation.
@@ -73,12 +75,12 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 ## M5 — Controlled LLM versus planner comparison
 
 - Status: BLOCKED
-- Latest SHA: `52d0cc3b802dbc8504ff2314839a70e700676bf2`
+- Latest SHA: `0dd199a04db25fabca807273e6c9166c06b75ba2` (pre-registration `52d0cc3b802dbc8504ff2314839a70e700676bf2`)
 - Evidence: `studies/comparisons/controller_comparison_preregistration.json`
-- Accomplished: a development split is pre-registered for noop, simulation planner, direct LLM, and refinement LLM. Sealed chronics 10 and 11 and both seals are excluded. Status is `preregistered_not_run`.
-- Remaining: no episode ran. No model output, resource vector, or survival number exists for this comparison. A preregistration is not the comparison. `studies/reproduction.md` does not run this comparison.
+- Accomplished: a development split is pre-registered for noop, simulation planner, direct LLM, and refinement LLM. Sealed chronics 10 and 11 and both seals are excluded. Status is `preregistered_not_run`. On 2026-11-09 at 21:33 -0800, a 3-second probe of `http://127.0.0.1:11434/api/tags` failed to connect. `llama3.2:latest` was not observed. The blocker line is in `blocker_log`. No episode ran.
+- Remaining: no model output, resource vector, or survival number exists for this comparison. A preregistration is not the comparison. `studies/reproduction.md` does not run this comparison. There is no `studies/study_controller_comparison_dev_chronic_0003/` directory.
 - Next dependency: a live `llama3.2:latest` endpoint at `http://127.0.0.1:11434`.
-- User decision: start that endpoint and authorize the pre-registered development run. This assignment does not call Ollama. A failed call must stay a failed arm.
+- User decision: start that endpoint and authorize the pre-registered development run. A failed call must stay a failed arm. No survival number was filled in.
 
 ## M6 — Historical study accuracy and Studies view
 
@@ -93,29 +95,29 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 
 ## M7 — Final scientific acceptance
 
-- Status: NOT STARTED
-- Latest SHA: none. No acceptance package is in the tree.
-- Evidence: none beyond the milestone notes above.
-- Accomplished: nothing assembled as a fixed-SHA acceptance package.
-- Remaining: the package cannot claim autonomous discovery, real-grid safety, or independent sign-off. M1, M4, and M5 are still open. M2 is experimentally verified only for a two-step chronic-4 development trace. The chronic-1 live discovery remains not_demonstrated, and that trace is not autonomous discovery over the whole space.
-- Next dependency: those four milestones.
-- User decision: none until the open milestones have a recorded disposition.
+- Status: COMPLETE only as a package of recorded evidence with the gaps named, not as scientific closure
+- Latest SHA: evidence HEAD `0dd199a04db25fabca807273e6c9166c06b75ba2`. The package file is added in the child of that commit.
+- Evidence: `studies/acceptance/research_package.md`
+- Accomplished: the package pins M1 to `4583b7a0c558de2c47b3c151097d5eb57c8ca2c4` and leaves independent sign-off BLOCKED. It records the chronic-4 two-episode negative trace at `56e86d1c347d20d3466bbbbba9d227cd55925b3e` and chronic-1 `not_demonstrated`. It records the same-author traffic seal. It records that only `l2rpn_case14_sandbox` is installed. It records M5 as preregistered and not run. It cites the pytest and frontend-build results in `studies/reproduction.md`. It lists the seal and fixture hashes and the negative results.
+- Remaining: the gaps stay named. M1 has no independent reviewer. M4 has no second Grid2Op case. M5 has no comparison result and no survival number. M2 is experimentally verified only for a two-step chronic-4 development trace. The chronic-1 live discovery remains `not_demonstrated`. This package is not autonomous discovery over the whole space and not real-grid safety. It is not independent sign-off.
+- Next dependency: none for the package. Closing a named gap is a different protocol.
+- User decision: none for assembling the package. Publishing it is M8.
 
 ## M8 — Publication and git integration
 
-- Status: NOT STARTED
-- Latest SHA: none for a release commit. Branch head at the earlier matrix observation was `52d0cc3b802dbc8504ff2314839a70e700676bf2`. Later reproduction commands are in `studies/reproduction.md`.
-- Evidence: branch tips listed in the protected-ref table. No pull request is open from this assignment.
-- Accomplished: the protected tips match the expected SHAs. Nothing was pushed, merged, rebased, or reset.
-- Remaining: engineering is not ready. `READY FOR USER AUTHORIZATION` does not apply.
-- Next dependency: M7.
-- User decision: do not push, open a PR, or merge. Publication approval is not requested.
+- Status: READY FOR USER AUTHORIZATION
+- Latest SHA: the commit that adds `studies/release/readiness.md`, child of `0dd199a04db25fabca807273e6c9166c06b75ba2`. No push has been made.
+- Evidence: `studies/release/readiness.md`. Branch tips remain the protected-ref table. Regression commands are the ones already documented in `studies/reproduction.md`.
+- Accomplished: ancestry is recorded. `main` is an ancestor. `staging/audit-integration` is not. The audit worktree is still at `f2742ff603e566e85b87292ef81a8f5bd07c1316`. The readiness note separates the Live demo workspace from the lab record. Nothing was pushed, merged, rebased, or reset. No pull request was opened.
+- Remaining: the user has not authorized publication. `READY FOR USER AUTHORIZATION` is not a push.
+- Next dependency: the user's decision.
+- User decision: authorize a push, pull request, or merge, or leave the branch local. This assignment does not push.
 
 ## Checkpoint
 
-- Complete: M3, as a same-author pre-registered traffic evaluation, not as an independent or blinded test. M6, with the Studies chain at `66934c2b824d9664ce196b1e6f9968151f23d896` (browser pass already TESTED) and the checks in `studies/reproduction.md` (120 pytest passes, frontend production build exit 0).
-- Experimentally verified only for a two-step chronic-4 development trace: M2. The original chronic-1 live discovery remains not_demonstrated. Memory on that trace is empty. Outcome `negative_result`.
-- Blocked: M1 (no independent reviewer), M4 (no second Grid2Op case), M5 (model endpoint down).
-- Not started: M7, M8.
-- `studies/reproduction.md` does not independently verify M1, demonstrate the chronic-1 live adaptive discovery, finish M4, or record an M5 result. The chronic-4 trace is a separate record and is not a reproduction-file result.
-- Next eligible work that does not need a user decision: none from this reproduction pass. Do not start a grid run, execute another seal, download a case, or call Ollama.
+- Complete: M3, as a same-author pre-registered traffic evaluation, not as an independent or blinded test. M6, with the Studies chain at `66934c2b824d9664ce196b1e6f9968151f23d896` (browser pass already TESTED) and the checks in `studies/reproduction.md` (120 pytest passes, frontend production build exit 0). M7, only as a package of recorded evidence with the gaps named, not as scientific closure. The package is `studies/acceptance/research_package.md`, assembled from `0dd199a04db25fabca807273e6c9166c06b75ba2`.
+- Experimentally verified only for a two-step chronic-4 development trace: M2, at `56e86d1c347d20d3466bbbbba9d227cd55925b3e`. The original chronic-1 live discovery remains not_demonstrated. Memory on that trace is empty. Outcome `negative_result`. That trace is not autonomous discovery over the whole space.
+- Blocked: M1 (no independent reviewer; handoff stays pinned to `4583b7a0c558de2c47b3c151097d5eb57c8ca2c4`), M4 (only `l2rpn_case14_sandbox` is installed), M5 (model endpoint down; status `preregistered_not_run`; no survival number).
+- Ready for user authorization: M8. `studies/release/readiness.md` records ancestry and the regression commands already in `studies/reproduction.md`. Nothing was pushed.
+- `studies/reproduction.md` does not independently verify M1, demonstrate the chronic-1 live adaptive discovery, finish M4, or record an M5 result. The chronic-4 trace is a separate record and is not a reproduction-file result. Simulator results are not real-grid safety.
+- Next eligible work that does not need a user decision: none from this package. Do not start a grid run, execute another seal, download a case, or fill in a survival number.
