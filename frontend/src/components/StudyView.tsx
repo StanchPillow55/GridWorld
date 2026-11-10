@@ -21,6 +21,29 @@ type DiscoveryRow = {
   noop_peak_rho: number;
 };
 
+type ChainStage = {
+  id: string;
+  recorded: boolean;
+  rows?: DiscoveryRow[];
+  records?: Array<Record<string, unknown>>;
+  value?: Record<string, unknown> | null;
+  sealed_table?: Array<Record<string, unknown>>;
+  scoreboard?: Array<Record<string, unknown>>;
+  git_commit?: string | null;
+  status?: string | null;
+  outcome?: string | null;
+  limitations?: string | null;
+};
+
+const STAGE_LABELS: Record<string, string> = {
+  discovery: 'Discovery',
+  hypothesis: 'Hypothesis',
+  counterfactual: 'Counterfactual',
+  policy_intervention: 'Policy intervention',
+  validation: 'Validation',
+  record: 'Scientific record',
+};
+
 const outcomeLabel = (outcome: string | null, status: string) => {
   if (outcome === 'negative_result') return 'Negative result: no qualifying non-trivial failure';
   if (outcome === 'unexplained_by_single_action') return 'Unexplained by a single action swap';
@@ -34,6 +57,7 @@ export const StudyView: React.FC = () => {
   const [studies, setStudies] = useState<StudySummary[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
   const [rows, setRows] = useState<DiscoveryRow[]>([]);
+  const [stages, setStages] = useState<ChainStage[]>([]);
   const [message, setMessage] = useState('Loading studies...');
 
   useEffect(() => {
@@ -60,19 +84,27 @@ export const StudyView: React.FC = () => {
   useEffect(() => {
     if (!selectedId) {
       setRows([]);
+      setStages([]);
       return;
     }
     let cancelled = false;
-    fetch(`/api/studies/${selectedId}/discovery`)
+    fetch(`/api/studies/${selectedId}/chain`)
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Discovery rows returned ${response.status}`);
+        if (!response.ok) throw new Error(`Study chain returned ${response.status}`);
         return response.json();
       })
-      .then((data: { rows: DiscoveryRow[] }) => {
-        if (!cancelled) setRows(data.rows ?? []);
+      .then((data: { stages: ChainStage[] }) => {
+        if (cancelled) return;
+        const next = data.stages ?? [];
+        setStages(next);
+        const discovery = next.find((stage) => stage.id === 'discovery');
+        setRows(discovery?.rows ?? []);
       })
       .catch(() => {
-        if (!cancelled) setRows([]);
+        if (!cancelled) {
+          setRows([]);
+          setStages([]);
+        }
       });
     return () => {
       cancelled = true;
@@ -115,6 +147,27 @@ export const StudyView: React.FC = () => {
           )}
         </div>
       )}
+
+      <ol className="grid gap-2 md:grid-cols-3">
+        {(stages.length ? stages : [
+          { id: 'discovery', recorded: false },
+          { id: 'hypothesis', recorded: false },
+          { id: 'counterfactual', recorded: false },
+          { id: 'policy_intervention', recorded: false },
+          { id: 'validation', recorded: false },
+          { id: 'record', recorded: false },
+        ]).map((stage) => (
+          <li key={stage.id} className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2">
+            <div className="text-xs font-medium text-slate-200">{STAGE_LABELS[stage.id] ?? stage.id}</div>
+            <div className={`mt-1 text-xs ${stage.recorded ? 'text-emerald-300' : 'text-slate-500'}`}>
+              {stage.recorded ? 'Recorded in this study' : 'Not recorded in this study'}
+            </div>
+            {stage.id === 'record' && stage.git_commit && (
+              <div className="mt-1 font-mono text-[10px] text-slate-400 break-all">{stage.git_commit}</div>
+            )}
+          </li>
+        ))}
+      </ol>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
