@@ -225,7 +225,8 @@ def test_grid_forecast_cap_and_study_001_stay_unchanged():
     assert level2["git_commit"] == "24fa3145ae4fe155ac8a9e35c8990794ecc61f25"
     archive = load_discovery_archive()
     assert STUDY_ID in archive.negative_studies
-    assert {row.chronic_id for row in archive.rows} == {1}
+    assert {row.chronic_id for row in archive.rows if row.study_id != "study_level2_chronic4"} == {1}
+    assert {row.line_id for row in archive.rows if row.study_id == "study_level2_chronic4"} == {0, 1}
     assert "study_level3_traffic_discovery" not in archive.study_outcomes
     assert load_discovery_space().budgets["forecast_budget"] == 5
 

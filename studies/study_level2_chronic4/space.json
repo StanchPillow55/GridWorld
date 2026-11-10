@@ -1,0 +1,38 @@
+{
+  "space_id": "case14_chronic4_step2_lines0_19_development",
+  "domain": "grid2op.l2rpn_case14_sandbox",
+  "env_name": "l2rpn_case14_sandbox",
+  "chronic_id": 4,
+  "seed": 42,
+  "horizon": 10,
+  "injection_step": 2,
+  "candidate_lines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "target_controller": "simulation_planner",
+  "baseline_controller": "noop",
+  "budgets": {
+    "forecast_budget": 5,
+    "catalog_cap": 8
+  },
+  "description": "Development space registered before any episode. Chronic 4, seed 42, horizon 10, one disconnect at step 2, lines 0 through 19, simulation_planner versus noop, forecast cap 5, catalog cap 8. This space was not chosen from sealed outcomes."
+}

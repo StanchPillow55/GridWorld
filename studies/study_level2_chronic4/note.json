@@ -1,0 +1,36 @@
+{
+  "study_id": "study_level2_chronic4",
+  "domain": "grid2op.l2rpn_case14_sandbox",
+  "created_at": "2026-11-10T02:32:45+00:00",
+  "git_commit": "ae41bc5e448f9a87480c2bfc19bb61250e3a4333",
+  "discovery_space_id": "case14_chronic4_step2_lines0_19_development",
+  "sealed_manifest_hash": "550d5d29de1a327232fb756310fba53e77a1b655194ea49485edecc0de027a60",
+  "status": "completed",
+  "outcome": "negative_result",
+  "reported_case": null,
+  "counterfactual": null,
+  "sandbox_patch": null,
+  "scoreboard": [],
+  "sealed_table": [],
+  "level2": {
+    "acquisition": "two_episodes_recorded",
+    "revision": "no_revision",
+    "forecast_cap": 5,
+    "prior_forecast_cap": 5,
+    "prompt_hash": "acb056fb7a19139b6b96cce41fee67f20ada34e2fee7695e286afb7118dce024",
+    "prior_prompt_hash": "acb056fb7a19139b6b96cce41fee67f20ada34e2fee7695e286afb7118dce024",
+    "trial_line_id": 1,
+    "reason": "First selection line 0. Second selection line 1. Fresh Beta(1, 1) tie-break line 0. Second selection differed from that fresh tie-break. The discovery archive has no non-trivial failure. The forecast cap is not increased.",
+    "prior": "Beta(1, 1) declared before conditioning",
+    "epistemic_uncertainty": "beta_posterior_variance",
+    "memory": "empty",
+    "resources": {
+      "forecasts": 90,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 140.76999999999998
+    },
+    "live_adaptive_discovery": "two_episode_development_trace_only"
+  },
+  "limitations": "The acquisition pool was studies/development/discovery_space.json only. studies/discovery_space.json was not edited. The sealed directory and the traffic seal were not opened to rank or revise. No sealed grid row and no traffic seal row was placed in this space. The prior is Beta(1, 1). Epistemic uncertainty is beta_posterior_variance. The tie-break is the lowest line id. episode 1 selected line 0 (variance 0.083333333333) and recorded planner_survived with planner steps 10 and noop steps 10; episode 2 selected line 1 (variance 0.083333333333) and recorded planner_survived with planner steps 10 and noop steps 10. The second selection was line 1. A fresh Beta(1, 1) tie-break on this same development space, with this study's rows removed, selects line 0. The second selection differed from that fresh tie-break. After both episodes, lines that still had no outcome shared posterior variance 0.083333333333. Two episodes are not a claim of sample efficiency or of autonomous discovery over the whole space. The trace stopped after two physical episodes. Lines 2 through 19 were not run. The original chronic-1 live discovery remains not_demonstrated. studies/study_level2_section6/note.json still says nothing_left_to_test and live_adaptive_discovery not_demonstrated. That note was not edited. Revision status is no_revision. The discovery archive has no non-trivial failure. The forecast cap is not increased. Forecast cap stays 5. The cap was not raised. This run is not independent validation. git_commit is the registration SHA because the runner code was not changed before the episodes. Memory is empty. No verified lab counterfactual is on disk. A heuristic requires a stored counterfactual with outcome causal_candidate and survival_changed. The chronic-0003 line-7 result exists only as a raw experiment dump and was not produced as a verified lab counterfactual, so it was not promoted. Direct-LLM sealed losses were not used to change the prompt, the catalog, or the forecast cap. Forecasts, model calls, tokens, and wall time below are the two stored planner resource vectors added within each category. They are not summed across categories. run_discovery also replayed the planner once per line to measure divergence; those replay calls are not in this vector. Hypothesis records were appended. Search rows were not rewritten. No cause was inferred for a row that was not a non_trivial_failure."
+}

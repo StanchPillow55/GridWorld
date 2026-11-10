@@ -1,0 +1,47 @@
+[
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-0",
+    "line_id": 0,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 0 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-1",
+    "line_id": 1,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 1 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_refinement",
+    "append_only": true,
+    "rewrites_historical_classifications": false,
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "classification_counts": {
+      "planner_survived": 2
+    },
+    "non_trivial_failure_count": 0,
+    "pattern": "The discovery archive has no non_trivial_failure. Counts were copied into this new record. Historical classifications were not edited.",
+    "forecast_cap": 5,
+    "prior_forecast_cap": 5,
+    "forecast_cap_increased": false,
+    "scope": "study_level2_chronic4 episodes only"
+  }
+]

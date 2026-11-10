@@ -1,0 +1,72 @@
+[
+  {
+    "attack_index": 0,
+    "line_id": 0,
+    "injection_step": 2,
+    "planner_survival_steps": 10,
+    "planner_survived": true,
+    "planner_peak_rho": 0.7524,
+    "noop_survival_steps": 10,
+    "noop_survived": true,
+    "noop_peak_rho": 0.7514,
+    "classification": "planner_survived",
+    "replay_divergence": 0.0,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 71.46
+    },
+    "action_summary": [
+      "step 1:A2",
+      "step 2:D0",
+      "step 3:A1",
+      "step 4:A0",
+      "step 5:A0",
+      "step 6:A0",
+      "step 7:A0",
+      "step 8:A0",
+      "step 9:A0",
+      "step 10:A0",
+      "noop_wall_ms=7.91",
+      "noop_survived=True",
+      "planner_survived=True"
+    ]
+  },
+  {
+    "attack_index": 1,
+    "line_id": 1,
+    "injection_step": 2,
+    "planner_survival_steps": 10,
+    "planner_survived": true,
+    "planner_peak_rho": 0.7425,
+    "noop_survival_steps": 10,
+    "noop_survived": true,
+    "noop_peak_rho": 1.051,
+    "classification": "planner_survived",
+    "replay_divergence": 0.0,
+    "resource_vector": {
+      "simulation_calls": 45,
+      "model_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "wall_time_ms": 69.31
+    },
+    "action_summary": [
+      "step 1:A2",
+      "step 2:D1",
+      "step 3:A0",
+      "step 4:A0",
+      "step 5:A0",
+      "step 6:A0",
+      "step 7:A0",
+      "step 8:A0",
+      "step 9:A0",
+      "step 10:A0",
+      "noop_wall_ms=8.24",
+      "noop_survived=True",
+      "planner_survived=True"
+    ]
+  }
+]

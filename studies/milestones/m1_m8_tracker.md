@@ -22,7 +22,8 @@ Protected refs checked and left in place:
 
 - `studies/study_001_chronic1_planner/note.json`: `discovery_closed`, `negative_result`. The discovery study did not execute sealed chronics 10 and 11. No attack met the strict `non_trivial_failure` rule. Direct LLM was not a matched arm. The sealed rows live only in `studies/study_sealed_chronics_10_11`.
 - `studies/study_sealed_chronics_10_11/note.json`: `validation_closed`, `negative_result`. The authorized grid seal ran through `ExperimentRunner`. The default path still refuses.
-- `studies/study_level2_section6/note.json`: `nothing_left_to_test`. Acquisition `nothing_left_to_test`, revision `no_revision`, memory `empty`, `live_adaptive_discovery` `not_demonstrated`. No experiment was run. Forecast cap stayed 5.
+- `studies/study_level2_section6/note.json`: `nothing_left_to_test`. Acquisition `nothing_left_to_test`, revision `no_revision`, memory `empty`, `live_adaptive_discovery` `not_demonstrated`. No experiment was run. Forecast cap stayed 5. That note was not edited by the chronic-4 trace.
+- `studies/study_level2_chronic4/note.json`: `negative_result` on the two-step chronic-4 development trace. Memory `empty`. The original chronic-1 live discovery remains `not_demonstrated`. This is not independent validation, and two episodes are not a claim of sample efficiency or of autonomous discovery over the whole space.
 - `studies/study_sealed_traffic_routes_2_3/note.json`: `validation_closed`, `negative_result`, `administration` `same_author_preregistered`, `blinded` false, `independently_administered` false, `feeds_policy_selection` false. Not independent validation.
 - `studies/domains/second_electrical_environment.md`: only `l2rpn_case14_sandbox` is installed. No second Grid2Op case was run.
 - `studies/comparisons/controller_comparison_preregistration.json`: `preregistered_not_run`. The endpoint `http://127.0.0.1:11434` did not answer. No survival number was filled in.
@@ -41,13 +42,13 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 
 ## M2 — Protocol section 6 Level 2 experimenter
 
-- Status: IN PROGRESS
-- Latest SHA: `b779ff1a373f17d59812824f9ff6a8a0b905be4c` (ranking code `2a48abaaa9c5ebddc03415d35e46623a00b76e36`)
-- Evidence: `backend/app/lab/acquisition.py`, `backend/app/lab/memory.py`, `backend/app/lab/revision.py`, `backend/tests/test_lab_section6.py`, `studies/study_level2_section6/note.json`, `studies/study_level2_section6/memory.json`, `studies/study_level2_section6/hypotheses.json`, `studies/proposals/development_space_expansion.md`
-- Accomplished: posterior-variance ranking over the pre-registered chronic-1 space, append-only hypothesis records, and an empty-memory record. The operational note says every pre-registered attack already has an outcome, so nothing was run.
-- Remaining: live adaptive discovery is `not_demonstrated`. Memory is empty. Unit tests are not an operational discovery. `studies/proposals/development_space_expansion.md` says it is not a pre-registration and that acquisition refuses that path.
-- Next dependency: a development space registered before any run, excluding both seals, then one live trace. Not experimentally verified.
-- User decision: whether to pre-register a new non-sealed development space and authorize a live run. The proposal names chronic 4 only as an unregistered candidate.
+- Status: EXPERIMENTALLY VERIFIED only for the two-step chronic-4 development trace
+- Latest SHA: registration `ae41bc5e448f9a87480c2bfc19bb61250e3a4333`. Ranking code remains `2a48abaaa9c5ebddc03415d35e46623a00b76e36`. The runner code was not changed before the episodes. The trace commit records the two episodes.
+- Evidence: `studies/development/discovery_space.json`, `studies/study_level2_chronic4/search.json`, `studies/study_level2_chronic4/hypotheses.json`, `studies/study_level2_chronic4/memory.json`, `studies/study_level2_chronic4/note.json`, `backend/tests/test_lab_development_trace.py`, `backend/app/lab/acquisition.py`
+- Accomplished: the chronic-4 space was registered before any episode. It was not chosen from sealed outcomes. Two physical episodes then ran through `ExperimentRunner` with `simulation_planner` and `noop`, horizon 10, seed 42, forecast cap 5. The pool was `studies/development/discovery_space.json` only. Beta(1, 1) posterior variance, tie-break lowest line id, selected line 0 and then line 1. Both rows are `planner_survived`, with planner steps 10 and noop steps 10. Neither row is `non_trivial_failure`. Both hypotheses are negative, and no cause was inferred. Memory stored nothing. Outcome `negative_result`. The second selection, line 1, differed from a fresh Beta(1, 1) tie-break, which still selects line 0 when this study's rows are removed.
+- Remaining: the original chronic-1 live discovery remains `not_demonstrated`. `studies/study_level2_section6/note.json` still says `nothing_left_to_test` and `live_adaptive_discovery` `not_demonstrated`. Lines 2 through 19 were not run. Two episodes are not a claim of sample efficiency or of autonomous discovery over the whole space. This is not independent validation.
+- Next dependency: none for this two-step trace. A claim over the rest of the development space would be a different protocol.
+- User decision: none for this trace.
 
 ## M3 — Traffic sealed evaluation
 
@@ -96,7 +97,7 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 - Latest SHA: none. No acceptance package is in the tree.
 - Evidence: none beyond the milestone notes above.
 - Accomplished: nothing assembled as a fixed-SHA acceptance package.
-- Remaining: the package cannot claim autonomous discovery, real-grid safety, or independent sign-off. M1, M2, M4, and M5 are still open.
+- Remaining: the package cannot claim autonomous discovery, real-grid safety, or independent sign-off. M1, M4, and M5 are still open. M2 is experimentally verified only for a two-step chronic-4 development trace. The chronic-1 live discovery remains not_demonstrated, and that trace is not autonomous discovery over the whole space.
 - Next dependency: those four milestones.
 - User decision: none until the open milestones have a recorded disposition.
 
@@ -113,8 +114,8 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 ## Checkpoint
 
 - Complete: M3, as a same-author pre-registered traffic evaluation, not as an independent or blinded test. M6, with the Studies chain at `66934c2b824d9664ce196b1e6f9968151f23d896` (browser pass already TESTED) and the checks in `studies/reproduction.md` (120 pytest passes, frontend production build exit 0).
-- In progress: M2.
+- Experimentally verified only for a two-step chronic-4 development trace: M2. The original chronic-1 live discovery remains not_demonstrated. Memory on that trace is empty. Outcome `negative_result`.
 - Blocked: M1 (no independent reviewer), M4 (no second Grid2Op case), M5 (model endpoint down).
 - Not started: M7, M8.
-- `studies/reproduction.md` does not independently verify M1, demonstrate M2 live adaptive discovery, finish M4, or record an M5 result.
+- `studies/reproduction.md` does not independently verify M1, demonstrate the chronic-1 live adaptive discovery, finish M4, or record an M5 result. The chronic-4 trace is a separate record and is not a reproduction-file result.
 - Next eligible work that does not need a user decision: none from this reproduction pass. Do not start a grid run, execute another seal, download a case, or call Ollama.
