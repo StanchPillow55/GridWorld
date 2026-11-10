@@ -2,6 +2,8 @@
 
 Observed 2026-11-09 on `/Users/bradleyharaguchi/GridWorld-research`, branch `research/discovery-lab`, HEAD `52d0cc3b802dbc8504ff2314839a70e700676bf2`. This file records the worktree as it was before the Studies-chain commit. It does not add a scientific result.
 
+M6 was updated later the same day, after Studies commit `66934c2b824d9664ce196b1e6f9968151f23d896`. Checkout commands and the pytest and frontend-build checks are in `studies/reproduction.md`. The protected refs below were checked again and were still at these SHAs and hashes. This update does not add a scientific result.
+
 Protected refs checked and left in place:
 
 | Ref or file | Observed |
@@ -53,7 +55,7 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 - Latest SHA: `b81d280bdf76ffb0d3a86acd4961e3c30b212884` (gate `9c0c4c95533b526ea0db3964334c85731d0a5d5c`)
 - Evidence: `studies/study_sealed_traffic_routes_2_3/note.json`, `studies/study_sealed_traffic_routes_2_3/table.json`, `studies/study_sealed_traffic_routes_2_3/freeze.json`, `backend/app/lab/traffic/seal_gate.py`, `studies/traffic/sealed/manifest.json`
 - Accomplished: the authorized traffic evaluation is recorded. The note hash is `78b9ccfbd2bd7d882f4728585af3f000e207b461f050053071f06804daaa5a89`. Outcome `negative_result`. Results are marked as not feeding policy.
-- Remaining: none for this milestone's exit. The same commit `33bbebf21db858bfa18696a0a2d537a92d886c87` authored the discovery space and the seal. The note says `same_author_preregistered`, not blinded, and not independently administered. This is not independent validation.
+- Remaining: none for this milestone's exit. The same commit `33bbebf21db858bfa18696a0a2d537a92d886c87` authored the discovery space and the seal. The note says `same_author_preregistered`, not blinded, and not independently administered. This is not independent validation. `studies/reproduction.md` leaves this seal unrun.
 - Next dependency: none.
 - User decision: none. A blinded re-administration would be a new protocol and is not claimed.
 
@@ -63,7 +65,7 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 - Latest SHA: `808ccd2c1774480d4fe72aa941267dd54ce201b9`
 - Evidence: `studies/domains/second_electrical_environment.md`, `studies/protocol.md` section 7
 - Accomplished: the data directory was inspected. The only installed case is `l2rpn_case14_sandbox`. The traffic corridor is recorded as a different milestone.
-- Remaining: no WCCI or ICAPS case is installed, and no second electrical experiment has been run.
+- Remaining: no WCCI or ICAPS case is installed, and no second electrical experiment has been run. `studies/reproduction.md` does not install or run a second case.
 - Next dependency: the missing Grid2Op case.
 - User decision: provide that case, or explicitly authorize installing it. This assignment does not download a Grid2Op dataset.
 
@@ -73,20 +75,20 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 - Latest SHA: `52d0cc3b802dbc8504ff2314839a70e700676bf2`
 - Evidence: `studies/comparisons/controller_comparison_preregistration.json`
 - Accomplished: a development split is pre-registered for noop, simulation planner, direct LLM, and refinement LLM. Sealed chronics 10 and 11 and both seals are excluded. Status is `preregistered_not_run`.
-- Remaining: no episode ran. No model output, resource vector, or survival number exists for this comparison. A preregistration is not the comparison.
+- Remaining: no episode ran. No model output, resource vector, or survival number exists for this comparison. A preregistration is not the comparison. `studies/reproduction.md` does not run this comparison.
 - Next dependency: a live `llama3.2:latest` endpoint at `http://127.0.0.1:11434`.
 - User decision: start that endpoint and authorize the pre-registered development run. This assignment does not call Ollama. A failed call must stay a failed arm.
 
 ## M6 — Historical study accuracy and Studies view
 
-- Status: IN PROGRESS
-- Latest SHA: `5f342a858b4d540f34514760ae8a0883b39d615c` for the study_001 wording. The chain UI is uncommitted on this worktree.
-- Evidence: `studies/study_001_chronic1_planner/note.json`, `backend/app/lab/study.py`, `backend/tests/test_lab_study.py`, plus uncommitted `backend/app/lab/router.py`, `backend/tests/test_lab_router.py`, `frontend/src/components/StudyView.tsx`
-- Accomplished: study_001 now says this discovery study did not execute the seal, and it points at the separate sealed study without copying those rows. The uncommitted Studies view has six stages (discovery, hypothesis, counterfactual, policy intervention, validation, scientific record) and the text "Not recorded in this study" for a missing stage.
-- Observed API, before this tracker commit: `GET /api/studies` returned 200 and seven note-backed studies. Directories without `note.json` (`audit`, `comparisons`, `domains`, `proposals`, `traffic`) were absent. `GET /api/studies/study_sealed_traffic_routes_2_3` returned 500 because that note is not a `StudyNote`. `GET /api/studies/study_sealed_traffic_routes_2_3/chain` returned 200. The router does not import the seal module.
-- Remaining: the chain is not committed, the traffic-note detail route still 500s, and this reconciliation has not browser-verified the three studies. Clean-environment reproduction is not shown.
-- Next dependency: finish and verify that Studies chain. No new experiment.
-- User decision: none for the Studies chain.
+- Status: COMPLETE
+- Latest SHA: `66934c2b824d9664ce196b1e6f9968151f23d896` for the Studies chain. study_001 wording remains `5f342a858b4d540f34514760ae8a0883b39d615c`. Reproduction commands and checks are in `studies/reproduction.md`.
+- Evidence: `studies/study_001_chronic1_planner/note.json`, `backend/app/lab/study.py`, `backend/tests/test_lab_study.py`, `backend/app/lab/router.py`, `backend/tests/test_lab_router.py`, `frontend/src/components/StudyView.tsx`, `studies/reproduction.md`
+- Accomplished: study_001 says this discovery study did not execute sealed chronics 10 and 11, and it points at `studies/study_sealed_chronics_10_11` without copying those rows. Commit `66934c2` records six stages (discovery, hypothesis, counterfactual, policy intervention, validation, scientific record) and the Studies view says "Not recorded in this study" when a stage is missing. The list route omits directories without `note.json`. A traffic-shaped note is listed, and its detail route returns 200 in `backend/tests/test_lab_router.py`. The router does not import the seal module. The Studies browser pass is already TESTED. This update did not repeat that browser pass.
+- Checks on 2026-11-09, from this worktree, using the existing `/Users/bradleyharaguchi/GridWorld/.venv` and the existing `frontend/node_modules` symlink, without a from-scratch reinstall: pytest reported `120 passed, 2 warnings in 36.10s` (exit 0). `npm run build` in `frontend/` completed (exit 0; `tsc && vite build`, vite v6.4.5, 3.35s). Both checks are recorded in `studies/reproduction.md`.
+- Remaining: none for this milestone's exit. Those commands leave the sealed grid episodes, the traffic seal, the LLM comparison, and a second Grid2Op case unrun.
+- Next dependency: none.
+- User decision: none for the Studies chain or this reproduction record.
 
 ## M7 — Final scientific acceptance
 
@@ -101,7 +103,7 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 ## M8 — Publication and git integration
 
 - Status: NOT STARTED
-- Latest SHA: none for a release commit. Branch head is `52d0cc3b802dbc8504ff2314839a70e700676bf2`.
+- Latest SHA: none for a release commit. Branch head at the earlier matrix observation was `52d0cc3b802dbc8504ff2314839a70e700676bf2`. Later reproduction commands are in `studies/reproduction.md`.
 - Evidence: branch tips listed in the protected-ref table. No pull request is open from this assignment.
 - Accomplished: the protected tips match the expected SHAs. Nothing was pushed, merged, rebased, or reset.
 - Remaining: engineering is not ready. `READY FOR USER AUTHORIZATION` does not apply.
@@ -110,8 +112,9 @@ The Level 1 file `studies/audit/level1_orchestrator_review.md` is an internal sa
 
 ## Checkpoint
 
-- Complete: M3, as a same-author pre-registered traffic evaluation, not as an independent or blinded test.
-- In progress: M2, M6.
+- Complete: M3, as a same-author pre-registered traffic evaluation, not as an independent or blinded test. M6, with the Studies chain at `66934c2b824d9664ce196b1e6f9968151f23d896` (browser pass already TESTED) and the checks in `studies/reproduction.md` (120 pytest passes, frontend production build exit 0).
+- In progress: M2.
 - Blocked: M1 (no independent reviewer), M4 (no second Grid2Op case), M5 (model endpoint down).
 - Not started: M7, M8.
-- Next eligible work that does not need a user decision: finish the uncommitted M6 Studies chain, including the traffic-note list path, then browser-verify. Do not start a grid run, execute another seal, download a case, or call Ollama.
+- `studies/reproduction.md` does not independently verify M1, demonstrate M2 live adaptive discovery, finish M4, or record an M5 result.
+- Next eligible work that does not need a user decision: none from this reproduction pass. Do not start a grid run, execute another seal, download a case, or call Ollama.
