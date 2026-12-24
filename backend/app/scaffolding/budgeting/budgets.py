@@ -1,5 +1,6 @@
 """Operational and computational budget enforcement for autonomous grid controllers."""
 
+import inspect
 from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel, Field, model_validator
 
@@ -112,6 +113,48 @@ class BudgetEnforcementStatus(BaseModel):
     exhausted_resource: Optional[str] = None
 
 
+class _BudgetInterceptAdapter:
+    """Adapter proxy intercepting simulate() calls to enforce forecast limits during lookahead."""
+
+    def __init__(self, raw_adapter: Any, wrapper: "BudgetEnforcedControllerWrapper"):
+        self._raw_adapter = raw_adapter
+        self._wrapper = wrapper
+
+    def simulate(self, *args: Any, **kwargs: Any) -> Any:
+        if not self._wrapper.check_forecast_permitted():
+            res = (
+                "forecast_budget_per_step"
+                if self._wrapper.forecasts_used_this_step >= self._wrapper.config.forecast_budget_per_step
+                else "max_forecast_budget_total"
+            )
+            limit = (
+                self._wrapper.config.forecast_budget_per_step
+                if res == "forecast_budget_per_step"
+                else self._wrapper.config.max_forecast_budget_total
+            )
+            consumed = (
+                self._wrapper.forecasts_used_this_step + 1
+                if res == "forecast_budget_per_step"
+                else self._wrapper.forecasts_used_total + 1
+            )
+            self._wrapper.status.budget_exhausted = True
+            self._wrapper.status.exhausted_resource = res
+            if self._wrapper.strict_mode:
+                raise BudgetExceededError(resource=res, limit=limit, consumed=consumed)
+            return None
+
+        self._wrapper.forecasts_used_this_step += 1
+        self._wrapper.forecasts_used_total += 1
+        self._wrapper._adapter_sim_calls_this_step += 1
+
+        if hasattr(self._raw_adapter, "simulate") and callable(self._raw_adapter.simulate):
+            return self._raw_adapter.simulate(*args, **kwargs)
+        return None
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._raw_adapter, name)
+
+
 class BudgetEnforcedControllerWrapper:
     """Wraps any GridControllerContract or BaseController to enforce strict budgets.
 
@@ -139,6 +182,8 @@ class BudgetEnforcedControllerWrapper:
         self.model_calls_total: int = 0
         self.tokens_used_total: int = 0
         self.current_step: int = 0
+        self._adapter_sim_calls_this_step: int = 0
+        self.status: BudgetEnforcementStatus = self.get_budget_status()
 
     def initialize_budget(self, config: ControllerBudgetConfig) -> None:
         """Update active budget configuration and reset counters."""
@@ -196,12 +241,16 @@ class BudgetEnforcedControllerWrapper:
     def consume_simulation_call(self, count: int = 1) -> None:
         """Register simulation call consumption; raise BudgetExceededError if limit breached."""
         if self.forecasts_used_this_step + count > self.config.forecast_budget_per_step:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = "forecast_budget_per_step"
             raise BudgetExceededError(
                 resource="forecast_budget_per_step",
                 limit=self.config.forecast_budget_per_step,
                 consumed=self.forecasts_used_this_step + count,
             )
         if self.forecasts_used_total + count > self.config.max_forecast_budget_total:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = "max_forecast_budget_total"
             raise BudgetExceededError(
                 resource="max_forecast_budget_total",
                 limit=self.config.max_forecast_budget_total,
@@ -215,6 +264,8 @@ class BudgetEnforcedControllerWrapper:
     ) -> None:
         """Register model call and token consumption; raise BudgetExceededError if limit breached."""
         if self.model_calls_total + 1 > self.config.max_model_calls_total:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = "max_model_calls_total"
             raise BudgetExceededError(
                 resource="max_model_calls_total",
                 limit=self.config.max_model_calls_total,
@@ -222,6 +273,8 @@ class BudgetEnforcedControllerWrapper:
             )
         tokens = prompt_tokens + completion_tokens
         if self.tokens_used_total + tokens > self.config.max_token_budget_total:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = "max_token_budget_total"
             raise BudgetExceededError(
                 resource="max_token_budget_total",
                 limit=self.config.max_token_budget_total,
@@ -260,8 +313,11 @@ class BudgetEnforcedControllerWrapper:
         elif tokens_rem == 0:
             exhausted = True
             exhausted_res = "max_token_budget_total"
+        elif step_sims_rem == 0:
+            exhausted = True
+            exhausted_res = "forecast_budget_per_step"
 
-        return BudgetEnforcementStatus(
+        status = BudgetEnforcementStatus(
             actions_taken=self.actions_taken,
             actions_remaining=actions_rem,
             last_action_step=self.last_action_step,
@@ -278,6 +334,8 @@ class BudgetEnforcedControllerWrapper:
             budget_exhausted=exhausted,
             exhausted_resource=exhausted_res,
         )
+        self.status = status
+        return status
 
     def act(
         self,
@@ -289,6 +347,44 @@ class BudgetEnforcedControllerWrapper:
         """Execute decision cycle with budget enforcement."""
         self.current_step = step_idx
         self.forecasts_used_this_step = 0
+        self._adapter_sim_calls_this_step = 0
+
+        # Pre-execution check: episode computational ceilings
+        pre_exhausted = None
+        pre_limit = None
+        pre_consumed = None
+        if self.forecasts_used_total >= self.config.max_forecast_budget_total:
+            pre_exhausted = "max_forecast_budget_total"
+            pre_limit = self.config.max_forecast_budget_total
+            pre_consumed = self.forecasts_used_total
+        elif self.model_calls_total >= self.config.max_model_calls_total:
+            pre_exhausted = "max_model_calls_total"
+            pre_limit = self.config.max_model_calls_total
+            pre_consumed = self.model_calls_total
+        elif self.tokens_used_total >= self.config.max_token_budget_total:
+            pre_exhausted = "max_token_budget_total"
+            pre_limit = self.config.max_token_budget_total
+            pre_consumed = self.tokens_used_total
+
+        if pre_exhausted is not None:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = pre_exhausted
+            if self.strict_mode:
+                raise BudgetExceededError(
+                    resource=pre_exhausted,
+                    limit=pre_limit,
+                    consumed=pre_consumed,
+                    message=f"Budget exceeded for resource '{pre_exhausted}': consumed {pre_consumed} >= limit of {pre_limit}.",
+                )
+            else:
+                return (
+                    ActionProposal(
+                        action_id="A0",
+                        action_type=ActionType.NOOP,
+                        rationale=f"[Budget Exceeded] {pre_exhausted} budget exhausted",
+                    ),
+                    [],
+                )
 
         # Sync telemetry before action
         initial_usage = self.get_resource_usage()
@@ -296,12 +392,25 @@ class BudgetEnforcedControllerWrapper:
         prev_models = initial_usage.model_calls
         prev_tokens = initial_usage.total_tokens
 
+        # Wrap adapter to intercept lookahead simulation calls
+        effective_adapter = (
+            _BudgetInterceptAdapter(adapter, self) if adapter is not None else None
+        )
+
         # Call underlying controller
         if hasattr(self.controller, "act"):
-            try:
-                proposal, rounds = self.controller.act(observation, candidates, adapter, step_idx)
-            except TypeError:
+            sig = inspect.signature(self.controller.act)
+            param_count = len(sig.parameters)
+            if param_count <= 2:
                 proposal, rounds = self.controller.act(observation, candidates)
+            elif param_count == 3:
+                proposal, rounds = self.controller.act(
+                    observation, candidates, effective_adapter
+                )
+            else:
+                proposal, rounds = self.controller.act(
+                    observation, candidates, effective_adapter, step_idx
+                )
         else:
             raise TypeError(f"Wrapped object {self.controller} does not implement act().")
 
@@ -311,47 +420,97 @@ class BudgetEnforcedControllerWrapper:
         model_delta = max(0, post_usage.model_calls - prev_models)
         token_delta = max(0, post_usage.total_tokens - prev_tokens)
 
-        self.forecasts_used_this_step += sim_delta
-        self.forecasts_used_total += sim_delta
+        # Reconcile simulation counts not already intercepted
+        untracked_sims = max(0, sim_delta - self._adapter_sim_calls_this_step)
+        self.forecasts_used_this_step += untracked_sims
+        self.forecasts_used_total += untracked_sims
         self.model_calls_total += model_delta
         self.tokens_used_total += token_delta
 
-        # Check action permissions
-        if proposal.action_type != ActionType.NOOP:
-            permitted = self.check_action_permitted(proposal.action_type, step_idx)
-            if not permitted:
-                if self.strict_mode:
-                    reason = (
-                        "cooldown active"
-                        if (
-                            self.last_action_step is not None
-                            and (step_idx - self.last_action_step) <= self.config.action_cooldown_steps
-                        )
-                        else "action limit reached"
-                    )
-                    raise BudgetExceededError(
-                        resource="action_budget",
-                        limit=self.config.max_total_actions,
-                        consumed=self.actions_taken,
-                        message=f"Action '{proposal.action_id}' blocked: {reason}.",
-                    )
-                else:
-                    # Gracefully degrade to safe NOOP
-                    reason = (
-                        f"cooldown active (cooldown={self.config.action_cooldown_steps})"
-                        if (
-                            self.last_action_step is not None
-                            and (step_idx - self.last_action_step) <= self.config.action_cooldown_steps
-                        )
-                        else f"max actions reached ({self.config.max_total_actions})"
-                    )
-                    proposal = ActionProposal(
-                        action_id="A0",
-                        action_type=ActionType.NOOP,
-                        rationale=f"[Budget Enforced: {reason}] Suppressed action '{proposal.action_id}'; safe NOOP substituted.",
-                    )
+        # Check if computational limits are breached
+        breached_resource = None
+        breached_limit = None
+        breached_consumed = None
+
+        if self.forecasts_used_this_step > self.config.forecast_budget_per_step:
+            breached_resource = "forecast_budget_per_step"
+            breached_limit = self.config.forecast_budget_per_step
+            breached_consumed = self.forecasts_used_this_step
+        elif self.forecasts_used_total > self.config.max_forecast_budget_total:
+            breached_resource = "max_forecast_budget_total"
+            breached_limit = self.config.max_forecast_budget_total
+            breached_consumed = self.forecasts_used_total
+        elif self.model_calls_total > self.config.max_model_calls_total:
+            breached_resource = "max_model_calls_total"
+            breached_limit = self.config.max_model_calls_total
+            breached_consumed = self.model_calls_total
+        elif self.tokens_used_total > self.config.max_token_budget_total:
+            breached_resource = "max_token_budget_total"
+            breached_limit = self.config.max_token_budget_total
+            breached_consumed = self.tokens_used_total
+        elif self.status.budget_exhausted and self.status.exhausted_resource:
+            breached_resource = self.status.exhausted_resource
+            breached_limit = getattr(self.config, breached_resource, 0)
+            breached_consumed = getattr(self, breached_resource, 0)
+
+        if breached_resource is not None:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = breached_resource
+            if self.strict_mode:
+                raise BudgetExceededError(
+                    resource=breached_resource,
+                    limit=breached_limit,
+                    consumed=breached_consumed,
+                )
             else:
-                self.record_action(proposal.action_type, step_idx)
+                proposal = ActionProposal(
+                    action_id="A0",
+                    action_type=ActionType.NOOP,
+                    rationale=f"[Budget Exceeded] {breached_resource} budget exhausted",
+                )
+        else:
+            # Check action permissions
+            if proposal.action_type != ActionType.NOOP:
+                permitted = self.check_action_permitted(proposal.action_type, step_idx)
+                if not permitted:
+                    if self.strict_mode:
+                        reason = (
+                            "cooldown active"
+                            if (
+                                self.last_action_step is not None
+                                and (step_idx - self.last_action_step) <= self.config.action_cooldown_steps
+                            )
+                            else "action limit reached"
+                        )
+                        raise BudgetExceededError(
+                            resource="action_budget",
+                            limit=self.config.max_total_actions,
+                            consumed=self.actions_taken,
+                            message=f"Action '{proposal.action_id}' blocked: {reason}.",
+                        )
+                    else:
+                        # Gracefully degrade to safe NOOP
+                        reason = (
+                            f"cooldown active (cooldown={self.config.action_cooldown_steps})"
+                            if (
+                                self.last_action_step is not None
+                                and (step_idx - self.last_action_step) <= self.config.action_cooldown_steps
+                            )
+                            else f"max actions reached ({self.config.max_total_actions})"
+                        )
+                        proposal = ActionProposal(
+                            action_id="A0",
+                            action_type=ActionType.NOOP,
+                            rationale=f"[Budget Enforced: {reason}] Suppressed action '{proposal.action_id}'; safe NOOP substituted.",
+                        )
+                else:
+                    self.record_action(proposal.action_type, step_idx)
+
+        # Sync and update status
+        self.get_budget_status()
+        if breached_resource is not None:
+            self.status.budget_exhausted = True
+            self.status.exhausted_resource = breached_resource
 
         return proposal, rounds
 
@@ -364,23 +523,36 @@ class BudgetEnforcedControllerWrapper:
         self.model_calls_total = 0
         self.tokens_used_total = 0
         self.current_step = 0
+        self._adapter_sim_calls_this_step = 0
         if hasattr(self.controller, "reset") and callable(self.controller.reset):
             self.controller.reset()
+        self.status = self.get_budget_status()
 
     def get_resource_usage(self) -> ResourceUsage:
-        """Retrieve resource usage from underlying controller or internal counters."""
+        """Retrieve resource usage reconciling controller and wrapper counters."""
+        ctrl_usage = ResourceUsage()
         if hasattr(self.controller, "get_resource_usage") and callable(
             self.controller.get_resource_usage
         ):
-            return self.controller.get_resource_usage()
-        if hasattr(self.controller, "resource_usage") and isinstance(
+            ctrl_usage = self.controller.get_resource_usage()
+        elif hasattr(self.controller, "resource_usage") and isinstance(
             self.controller.resource_usage, ResourceUsage
         ):
-            return self.controller.resource_usage
+            ctrl_usage = self.controller.resource_usage
+
         return ResourceUsage(
-            simulation_calls=self.forecasts_used_total,
-            model_calls=self.model_calls_total,
-            total_tokens=self.tokens_used_total,
+            simulation_calls=max(
+                self.forecasts_used_total,
+                getattr(ctrl_usage, "simulation_calls", 0),
+            ),
+            model_calls=max(
+                self.model_calls_total,
+                getattr(ctrl_usage, "model_calls", 0),
+            ),
+            total_tokens=max(
+                self.tokens_used_total,
+                getattr(ctrl_usage, "total_tokens", 0),
+            ),
         )
 
     @property

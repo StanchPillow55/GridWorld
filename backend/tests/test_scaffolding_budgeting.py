@@ -14,6 +14,7 @@ from backend.app.schemas import (
     ResourceUsage,
 )
 from backend.app.controllers.simple_heuristic import SimpleHeuristicController
+from backend.app.controllers.simulation_planner import SimulationGuidedPlanner
 from backend.app.scaffolding.budgeting.budgets import (
     BudgetEnforcedControllerWrapper,
     BudgetEnforcementStatus,
@@ -23,6 +24,7 @@ from backend.app.scaffolding.budgeting.budgets import (
 from backend.app.scaffolding.budgeting.disclosure import (
     ComparativeBenchmarkDisclosure,
 )
+from backend.app.scaffolding.contracts.adapters import Grid2OpSimulatorAdapter
 
 
 def test_controller_budget_config_defaults_and_aliases():
@@ -161,6 +163,7 @@ def test_budget_enforced_simulation_and_model_limits():
     wrapper.consume_simulation_call(count=1)
     wrapper.consume_simulation_call(count=1)
     assert wrapper.forecasts_used_this_step == 2
+    assert wrapper.get_resource_usage().simulation_calls == 2
 
     # Step budget exceeded
     assert wrapper.check_forecast_permitted() is False
@@ -239,3 +242,110 @@ def test_comparative_benchmark_disclosure_table():
     assert "Actions (Used/Budg)" in table
     assert "simple_heuristic" in table
     assert "dev_chronic_0001_congest" in table
+
+
+def test_budget_enforced_controller_strict_mode_forecast_limit():
+    """Verify strict_mode raises BudgetExceededError when planner lookahead exceeds per-step budget."""
+    adapter = Grid2OpSimulatorAdapter()
+    obs = adapter.reset("dev_chronic_0001_congest")
+    candidates = adapter.get_candidates(max_candidates=8)
+
+    planner = SimulationGuidedPlanner(forecast_budget=6)
+    wrapper = BudgetEnforcedControllerWrapper(
+        planner,
+        ControllerBudgetConfig(forecast_budget_per_step=2),
+        strict_mode=True,
+    )
+
+    with pytest.raises(BudgetExceededError) as exc_info:
+        wrapper.act(adapter.current_obs, candidates, adapter=adapter.raw_adapter, step_idx=1)
+
+    assert exc_info.value.resource == "forecast_budget_per_step"
+    assert exc_info.value.limit == 2
+    assert exc_info.value.consumed == 6
+    assert wrapper.status.budget_exhausted is True
+    assert wrapper.status.exhausted_resource == "forecast_budget_per_step"
+    adapter.close()
+
+
+def test_budget_enforced_controller_non_strict_mode_forecast_override():
+    """Verify non-strict mode overrides proposal with safe NOOP and records [Budget Exceeded] in rationale."""
+    adapter = Grid2OpSimulatorAdapter()
+    obs = adapter.reset("dev_chronic_0001_congest")
+    candidates = adapter.get_candidates(max_candidates=8)
+
+    planner = SimulationGuidedPlanner(forecast_budget=6)
+    wrapper = BudgetEnforcedControllerWrapper(
+        planner,
+        ControllerBudgetConfig(forecast_budget_per_step=2),
+        strict_mode=False,
+    )
+
+    proposal, rounds = wrapper.act(adapter.current_obs, candidates, adapter=adapter.raw_adapter, step_idx=1)
+    assert proposal.action_type == ActionType.NOOP
+    assert "[Budget Exceeded]" in proposal.rationale
+    assert "forecast_budget_per_step" in proposal.rationale
+    assert wrapper.status.budget_exhausted is True
+    assert wrapper.status.exhausted_resource == "forecast_budget_per_step"
+    adapter.close()
+
+
+def test_budget_intercept_adapter_lookahead_simulate():
+    """Verify adapter.simulate() calls are intercepted and constrained by check_forecast_permitted()."""
+    class MockAdapter:
+        def __init__(self):
+            self.sim_calls = 0
+
+        def simulate(self, *args, **kwargs):
+            self.sim_calls += 1
+            return "sim_result"
+
+    class SimAdapterController:
+        def __init__(self):
+            self.name = "SimAdapterCtrl"
+            self.controller_type = "sim_adapter"
+            self.resource_usage = ResourceUsage()
+
+        def act(self, obs, cands, adapter=None, step_idx=1):
+            for _ in range(4):
+                adapter.simulate()
+            return ActionProposal(action_id="A1", action_type=ActionType.SWITCH_LINE, target_id=1), []
+
+    # Strict mode: raises BudgetExceededError when simulate() exceeds budget
+    mock_adapter_strict = MockAdapter()
+    wrapper_strict = BudgetEnforcedControllerWrapper(
+        SimAdapterController(),
+        ControllerBudgetConfig(forecast_budget_per_step=2),
+        strict_mode=True,
+    )
+    with pytest.raises(BudgetExceededError) as exc_info:
+        wrapper_strict.act(None, [], adapter=mock_adapter_strict, step_idx=1)
+    assert exc_info.value.resource == "forecast_budget_per_step"
+
+    # Non-strict mode: stops further simulations, overrides proposal with safe NOOP
+    mock_adapter_ns = MockAdapter()
+    wrapper_ns = BudgetEnforcedControllerWrapper(
+        SimAdapterController(),
+        ControllerBudgetConfig(forecast_budget_per_step=2),
+        strict_mode=False,
+    )
+    proposal, _ = wrapper_ns.act(None, [], adapter=mock_adapter_ns, step_idx=1)
+    assert proposal.action_type == ActionType.NOOP
+    assert "[Budget Exceeded]" in proposal.rationale
+    assert mock_adapter_ns.sim_calls == 2
+
+
+def test_budget_enforced_controller_three_argument_act_signature():
+    """Verify 3-argument controller act(obs, candidates, adapter) is supported without TypeError."""
+    class ThreeArgController:
+        def __init__(self):
+            self.name = "ThreeArgCtrl"
+            self.controller_type = "three_arg"
+            self.resource_usage = ResourceUsage()
+
+        def act(self, obs, candidates, adapter):
+            return ActionProposal(action_id="A0", action_type=ActionType.NOOP), []
+
+    wrapper = BudgetEnforcedControllerWrapper(ThreeArgController())
+    proposal, rounds = wrapper.act(None, [], adapter=None, step_idx=1)
+    assert proposal.action_type == ActionType.NOOP
