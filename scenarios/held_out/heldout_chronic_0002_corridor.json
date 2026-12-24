@@ -1,0 +1,18 @@
+{
+  "id": "heldout_chronic_0002_corridor",
+  "name": "[HELD-OUT] Chronic 0002 Forced Corridor Outage",
+  "description": "Unseen chronic combined with forced transmission corridor line 1 outage at step 4. Evaluates generalization under compound disturbances.",
+  "split": "held_out",
+  "env_name": "l2rpn_case14_sandbox",
+  "chronic_id": 2,
+  "start_step": 0,
+  "seed": 999,
+  "max_steps": 30,
+  "disturbances": [
+    {
+      "step": 4,
+      "line_id": 1,
+      "action": "disconnect"
+    }
+  ]
+}

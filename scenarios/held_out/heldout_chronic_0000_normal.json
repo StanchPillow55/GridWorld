@@ -1,0 +1,12 @@
+{
+  "id": "heldout_chronic_0000_normal",
+  "name": "[HELD-OUT] Chronic 0000 Normal Operation",
+  "description": "Unseen chronic with nominal loading (< 81%). Evaluates controller stability and penalizes unnecessary switching.",
+  "split": "held_out",
+  "env_name": "l2rpn_case14_sandbox",
+  "chronic_id": 0,
+  "start_step": 0,
+  "seed": 2024,
+  "max_steps": 30,
+  "disturbances": []
+}
