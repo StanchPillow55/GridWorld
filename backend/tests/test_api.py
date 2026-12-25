@@ -44,7 +44,7 @@ def test_api_scenarios_and_splits():
 
 def test_api_run_experiment_and_replay():
     payload = {
-        "scenario_id": "heldout_chronic_0000_normal",
+        "scenario_id": "dev_chronic_0001_congest",
         "controller_type": "noop",
         "max_steps": 3
     }

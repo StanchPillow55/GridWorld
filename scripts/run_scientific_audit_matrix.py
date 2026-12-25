@@ -1,13 +1,31 @@
-import os
+"""Run all five controllers on all four benchmark scenarios.
+
+The two LLM controllers call OpenAI when OPENAI_API_KEY is set, otherwise a
+local Ollama server. The committed fixtures are recorded evidence, so an
+existing output file is never overwritten.
+"""
+
+import argparse
 import json
+import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from backend.app.schemas import ExperimentRunRequest, ControllerType
 from backend.app.evaluation.runner import ExperimentRunner
 from backend.app.evaluation.replay import reproduce_trajectory_in_fresh_env
 from backend.app.simulator.scenarios import BENCHMARK_SCENARIOS
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    default = Path("experiments") / time.strftime("benchmark_matrix_%Y%m%dT%H%M%SZ.json", time.gmtime())
+    parser.add_argument("--output", type=Path, default=default, help="new file to write (default: %(default)s)")
+    matrix_path = parser.parse_args().output
+    if matrix_path.exists():
+        parser.error(f"{matrix_path} already exists. Choose a new file.")
+
     print("=" * 80)
     print("GRIDWORLD SCIENTIFIC SUPPLEMENT AUDIT MATRIX EXECUTION")
     print("=" * 80)
@@ -89,7 +107,6 @@ def main():
                     break
 
     # Save complete matrix results
-    matrix_path = Path("experiments/fixtures/benchmark_matrix_results.json")
     matrix_path.parent.mkdir(parents=True, exist_ok=True)
     with open(matrix_path, "w", encoding="utf-8") as f:
         json.dump({

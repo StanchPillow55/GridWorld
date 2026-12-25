@@ -1,0 +1,43 @@
+{
+  "space_id": "traffic_route1_step2_disturbances_0_3",
+  "domain": "traffic.single_lane_corridor",
+  "route_id": 1,
+  "seed": 42,
+  "horizon": 8,
+  "injection_step": 2,
+  "disturbances": [
+    {
+      "disturbance_id": 0,
+      "residual_capacity": 3
+    },
+    {
+      "disturbance_id": 1,
+      "residual_capacity": 2
+    },
+    {
+      "disturbance_id": 2,
+      "residual_capacity": 1
+    },
+    {
+      "disturbance_id": 3,
+      "residual_capacity": 0
+    }
+  ],
+  "target_controller": "queue_planner",
+  "baseline_controller": "noop",
+  "jam_limit": 5,
+  "base_capacity": 4,
+  "base_inflow": 3,
+  "meter_inflow": 1,
+  "initial_queue": 0,
+  "catalog": [
+    "noop",
+    "meter"
+  ],
+  "budgets": {
+    "forecast_budget": 3,
+    "catalog_cap": 2
+  },
+  "sealed_manifest_hash": "78b9ccfbd2bd7d882f4728585af3f000e207b461f050053071f06804daaa5a89",
+  "description": "Pre-registered single-lane corridor. Route 1, seed 42, horizon 8, one capacity cut at step 2, disturbance ids 0-3. The queue planner and do-nothing share the catalog [noop, meter] and the per-decision forecast cap 3. This is not l2rpn_case14_sandbox. The traffic seal is not part of this file."
+}

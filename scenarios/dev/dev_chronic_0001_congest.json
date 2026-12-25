@@ -1,0 +1,12 @@
+{
+  "id": "dev_chronic_0001_congest",
+  "name": "[DEV] Chronic 0001 Heavy Transmission Loading",
+  "description": "High demand profile in chronic 0001 driving peak line loading up to 93% across parallel lines 1 and 3. Tests proactive thermal relief.",
+  "split": "dev",
+  "env_name": "l2rpn_case14_sandbox",
+  "chronic_id": 1,
+  "start_step": 0,
+  "seed": 101,
+  "max_steps": 30,
+  "disturbances": []
+}

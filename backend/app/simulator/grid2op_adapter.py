@@ -203,7 +203,7 @@ class Grid2OpAdapter:
                     action_id=f"A{action_idx}",
                     action_type=ActionType.SWITCH_LINE,
                     target_id=int(l_id),
-                    description=f"Reconnect Line {l_id} ({self.env.name_line[l_id]}): restore corridor connectivity."
+                    description=f"Toggle line {int(l_id)} ({self.env.name_line[l_id]}) from out of service to in service."
                 )
             )
             action_idx += 1
@@ -241,7 +241,12 @@ class Grid2OpAdapter:
                     action_id=f"A{action_idx}",
                     action_type=ActionType.SWITCH_LINE,
                     target_id=int(l_id),
-                    description=f"Switch Line {l_id} ({self.env.name_line[l_id]}): relieve congestion around Bus {self.env.line_or_to_subid[l_id]}-{self.env.line_ex_to_subid[l_id]} (rho: {rhos[l_id]:.2f})."
+                    description=(
+                        f"Toggle line {int(l_id)} ({self.env.name_line[l_id]}) status. "
+                        f"Current rho {rhos[l_id]:.2f}. "
+                        f"Endpoints substation {int(self.env.line_or_to_subid[l_id])}-"
+                        f"{int(self.env.line_ex_to_subid[l_id])}."
+                    )
                 )
             )
             action_idx += 1
@@ -251,22 +256,42 @@ class Grid2OpAdapter:
         return candidates
 
     def create_grid2op_action(self, proposal: ActionProposal) -> Tuple[BaseAction, bool]:
-        """Convert an ActionProposal into a Grid2Op Action. Returns (action, is_valid)."""
+        """Convert an ActionProposal into a Grid2Op Action. Returns (action, is_valid).
+
+        A missing target is not a valid do-nothing. Do-nothing is only ActionType.NOOP.
+        Change-bus assigns every element of the substation to the requested busbar.
+        """
         action_space = self.env.action_space
         try:
-            if proposal.action_type == ActionType.NOOP or proposal.target_id is None:
+            if proposal.action_id == "INVALID":
+                return action_space(), False
+
+            if proposal.action_type == ActionType.NOOP:
                 return action_space(), True
+
+            if proposal.target_id is None:
+                return action_space(), False
 
             if proposal.action_type == ActionType.SWITCH_LINE:
                 line_id = int(proposal.target_id)
                 if 0 <= line_id < self.env.n_line:
                     return action_space({"change_line_status": [line_id]}), True
+                return action_space(), False
 
             if proposal.action_type == ActionType.CHANGE_BUS:
                 sub_id = int(proposal.target_id)
-                bus_id = int(proposal.target_bus or 1)
+                bus_id = int(proposal.target_bus or 0)
                 if 0 <= sub_id < self.env.n_sub and bus_id in (1, 2):
-                    return action_space({"set_bus": {"substations_id": [(sub_id, bus_id)]}}), True
+                    element_count = int(self.env.sub_info[sub_id])
+                    bus_vector = [bus_id] * element_count
+                    return action_space({"set_bus": {"substations_id": [(sub_id, bus_vector)]}}), True
+                return action_space(), False
+
+            if proposal.action_type == ActionType.REDISPATCH:
+                gen_id = int(proposal.target_id)
+                if proposal.redispatch_val is None or not (0 <= gen_id < self.env.n_gen):
+                    return action_space(), False
+                return action_space({"redispatch": [(gen_id, float(proposal.redispatch_val))]}), True
 
             return action_space(), False
         except Exception as e:
@@ -285,6 +310,8 @@ class Grid2OpAdapter:
     ) -> StepObservation:
         rhos = [float(r) for r in obs.rho]
         statuses = [bool(s) for s in obs.line_status]
+        prod_p = [float(p) for p in obs.prod_p] if hasattr(obs, "prod_p") and obs.prod_p is not None else None
+        load_p = [float(p) for p in obs.load_p] if hasattr(obs, "load_p") and obs.load_p is not None else None
 
         return StepObservation(
             step=step_idx,
@@ -294,6 +321,8 @@ class Grid2OpAdapter:
             line_status=statuses,
             total_load_mw=float(np.sum(obs.load_p)),
             total_gen_mw=float(np.sum(obs.prod_p)),
+            prod_p=prod_p,
+            load_p=load_p,
             action_taken=action_taken,
             reward=float(reward),
             done=done,

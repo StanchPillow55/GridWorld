@@ -1,0 +1,28 @@
+[
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H1",
+    "statement": "H1: No recorded discovery attack is a non_trivial_failure under the strict rule. This is a new hypothesis record. Historical classifications were not edited.",
+    "source_study_ids": [
+      "study_001_chronic1_planner"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_refinement",
+    "append_only": true,
+    "rewrites_historical_classifications": false,
+    "source_study_ids": [
+      "study_001_chronic1_planner"
+    ],
+    "classification_counts": {
+      "planner_survived": 19,
+      "outage_sufficient": 1
+    },
+    "non_trivial_failure_count": 0,
+    "pattern": "The discovery archive has no non_trivial_failure. Counts were copied into this new record. Historical classifications were not edited.",
+    "forecast_cap": 5,
+    "prior_forecast_cap": 5,
+    "forecast_cap_increased": false
+  }
+]

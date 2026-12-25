@@ -1,12 +1,11 @@
-import os
 import json
-import time
 import logging
 from typing import Any, List, Optional, Tuple
-import requests
 import numpy as np
 
 from backend.app.controllers.base import BaseController
+from backend.app.controllers.llm_client import LLMJsonClient
+from backend.app.controllers.selection import better_forecast
 from backend.app.schemas import (
     ActionProposal,
     ActionType,
@@ -37,75 +36,18 @@ class RefinementLLMController(BaseController):
         overload_threshold: float = 0.90
     ):
         super().__init__(name="Simulation-Guided Refinement LLM", controller_type="refinement_llm")
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY")
-        self.ollama_url = ollama_url or os.getenv("OLLAMA_HOST", "http://localhost:11434")
-        self.model_name = model_name or ("gpt-4o-mini" if self.api_key else "llama3.2:latest")
+        self.client = LLMJsonClient(api_key=api_key, model_name=model_name, ollama_url=ollama_url)
+        self.model_name = self.client.openai_model if self.client.api_key else self.client.ollama_model
         self.max_rounds = max_rounds
         self.overload_threshold = overload_threshold
+        self.unknown_action_detected: bool = False
+
+    def reset(self):
+        super().reset()
+        self.unknown_action_detected = False
 
     def _call_model(self, messages: List[dict]) -> Optional[dict]:
-        t0 = time.perf_counter()
-
-        # 1. Try OpenAI if key is configured
-        if self.api_key:
-            try:
-                headers = {
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json"
-                }
-                payload = {
-                    "model": self.model_name,
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                    "temperature": 0.1
-                }
-                res = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=25)
-                latency = (time.perf_counter() - t0) * 1000.0
-
-                if res.status_code == 200:
-                    body = res.json()
-                    usage = body.get("usage", {})
-                    p_tok = usage.get("prompt_tokens", 0)
-                    c_tok = usage.get("completion_tokens", 0)
-
-                    self.resource_usage.model_calls += 1
-                    self.resource_usage.prompt_tokens += p_tok
-                    self.resource_usage.completion_tokens += c_tok
-                    self.resource_usage.total_tokens += (p_tok + c_tok)
-                    self.resource_usage.model_latency_ms += latency
-                    self.resource_usage.estimated_cost_usd += (p_tok * 0.00000015 + c_tok * 0.00000060)
-
-                    content = body["choices"][0]["message"]["content"]
-                    return json.loads(content)
-            except Exception as e:
-                logger.warning(f"OpenAI call failed in RefinementLLM: {e}")
-
-        # 2. Try Ollama local via /api/chat
-        try:
-            payload = {
-                "model": self.model_name,
-                "messages": messages,
-                "format": "json",
-                "stream": False
-            }
-            res = requests.post(f"{self.ollama_url}/api/chat", json=payload, timeout=30)
-            latency = (time.perf_counter() - t0) * 1000.0
-            if res.status_code == 200:
-                data = res.json()
-                p_tok = data.get("prompt_eval_count", 0)
-                c_tok = data.get("eval_count", 0)
-                self.resource_usage.model_calls += 1
-                self.resource_usage.prompt_tokens += p_tok
-                self.resource_usage.completion_tokens += c_tok
-                self.resource_usage.total_tokens += (p_tok + c_tok)
-                self.resource_usage.model_latency_ms += latency
-
-                content_str = data.get("message", {}).get("content", "{}")
-                return json.loads(content_str)
-        except Exception as e:
-            logger.debug(f"Ollama call failed in RefinementLLM: {e}")
-
-        return None
+        return self.client.complete_json(messages, self.resource_usage)
 
     def act(
         self,
@@ -114,6 +56,7 @@ class RefinementLLMController(BaseController):
         adapter: Any,
         step_idx: int = 1
     ) -> Tuple[ActionProposal, List[ProposalRoundRecord]]:
+        self.unknown_action_detected = False
         current_max_rho = float(np.max(observation.rho))
         mean_rho = float(np.mean(observation.rho))
         worst_line = int(np.argmax(observation.rho))
@@ -142,8 +85,10 @@ class RefinementLLMController(BaseController):
 
         round_records: List[ProposalRoundRecord] = []
         best_candidate = candidates[0]
-        best_sim_rho = current_max_rho
-        best_sim_done = False
+        best_index: Optional[int] = None
+        best_rho: Optional[float] = None
+        best_done = True
+        rejected_output = False
 
         # Attempt online refinement loop up to max_rounds
         for round_num in range(1, self.max_rounds + 1):
@@ -152,6 +97,7 @@ class RefinementLLMController(BaseController):
             # If model is unavailable, run structured offline refinement fallback
             if not model_resp or "action_id" not in model_resp:
                 self.fallback_used = True
+                self.unknown_action_detected = False
                 return self._offline_refinement_policy(
                     observation=observation,
                     candidates=candidates,
@@ -159,11 +105,39 @@ class RefinementLLMController(BaseController):
                     step_idx=step_idx
                 )
 
-            self.fallback_used = False
-            proposed_id = str(model_resp.get("action_id", "A0")).strip().upper()
+            proposed_id = str(model_resp.get("action_id", "")).strip().upper()
             rationale = str(model_resp.get("rationale", "Proposed by LLM."))
+            candidate = candidates_by_id.get(proposed_id)
+            if candidate is None:
+                rejected_output = True
+                logger.warning("Rejected refinement action_id %r; it is not in the candidate catalog", proposed_id)
+                round_records.append(
+                    ProposalRoundRecord(
+                        round_index=round_num,
+                        action_id=proposed_id or "<empty>",
+                        action_type=ActionType.NOOP,
+                        rationale=rationale,
+                        simulated_max_rho=999.0,
+                        simulated_done=True,
+                        feedback=(
+                            f"Rejected: action_id {proposed_id or '<empty>'} is not in the candidate catalog. "
+                            "No substitute action was simulated."
+                        ),
+                        selected=False,
+                    )
+                )
+                if round_num < self.max_rounds:
+                    messages.append({"role": "assistant", "content": json.dumps({"action_id": proposed_id, "rationale": rationale})})
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            f"action_id {proposed_id or '<empty>'} is not in the catalog. "
+                            "Reply with one of the listed action_id values."
+                        ),
+                    })
+                continue
 
-            candidate = candidates_by_id.get(proposed_id, candidates[0])
+            self.fallback_used = False
 
             # Simulate forecasted effect
             self.resource_usage.simulation_calls += 1
@@ -201,12 +175,11 @@ class RefinementLLMController(BaseController):
             else:
                 feedback = f"Action {proposed_id} is illegal in current state."
 
-            is_accepted = (not sim_done) and (sim_max_rho < 0.95 or sim_max_rho <= best_sim_rho)
-
-            if not sim_done and sim_max_rho < best_sim_rho:
-                best_sim_rho = sim_max_rho
-                best_sim_done = False
+            if better_forecast(sim_max_rho, sim_done, best_rho, best_done):
+                best_rho = sim_max_rho
+                best_done = False
                 best_candidate = candidate
+                best_index = round_num - 1
 
             round_record = ProposalRoundRecord(
                 round_index=round_num,
@@ -221,9 +194,8 @@ class RefinementLLMController(BaseController):
             )
             round_records.append(round_record)
 
-            # If action solved congestion or reached satisfactory state, break early
-            if is_accepted and sim_max_rho < self.overload_threshold:
-                round_record.selected = True
+            # Stop early only when this round is the best surviving forecast and is under the threshold.
+            if best_index == len(round_records) - 1 and sim_max_rho < self.overload_threshold and not sim_done:
                 break
 
             # If another round is allowed, append feedback to conversation
@@ -234,11 +206,39 @@ class RefinementLLMController(BaseController):
                     "content": f"{feedback}\nPlease evaluate alternative options from the catalog and provide a revised action_id."
                 })
 
-        # Mark chosen round
-        for r in round_records:
-            if r.action_id == best_candidate.action_id:
-                r.selected = True
-                break
+        if best_index is not None and 0 <= best_index < len(round_records):
+            self.fallback_used = False
+            self.unknown_action_detected = False
+            round_records[best_index].selected = True
+            projected = f"{best_rho:.3f}"
+            decision = (
+                f"[Refinement LLM: {self.client.last_provider}:{self.client.last_model}] "
+                f"Selected {best_candidate.action_id} after {len(round_records)} refinement rounds "
+                f"(lowest surviving forecast peak rho: {projected})."
+            )
+        elif rejected_output:
+            self.fallback_used = False
+            self.unknown_action_detected = True
+            decision = (
+                "[Rejected output] No returned action_id was in the candidate catalog. "
+                "Invalid identifiers were not replaced with other catalog actions. Executed do-nothing."
+            )
+            return ActionProposal(
+                action_id="INVALID",
+                action_type=ActionType.NOOP,
+                target_id=None,
+                target_bus=None,
+                redispatch_val=None,
+                rationale=decision,
+            ), round_records
+        else:
+            self.fallback_used = False
+            self.unknown_action_detected = False
+            decision = (
+                f"[Refinement LLM: {self.client.last_provider}:{self.client.last_model}] "
+                f"Selected {best_candidate.action_id} after {len(round_records)} refinement rounds "
+                "(no surviving forecast)."
+            )
 
         chosen_proposal = ActionProposal(
             action_id=best_candidate.action_id,
@@ -246,7 +246,7 @@ class RefinementLLMController(BaseController):
             target_id=best_candidate.target_id,
             target_bus=best_candidate.target_bus,
             redispatch_val=best_candidate.redispatch_val,
-            rationale=f"[Refinement LLM: {self.model_name}] Selected {best_candidate.action_id} after {len(round_records)} refinement rounds (forecast peak rho: {best_sim_rho:.3f})."
+            rationale=decision,
         )
         return chosen_proposal, round_records
 
@@ -264,7 +264,9 @@ class RefinementLLMController(BaseController):
         current_max_rho = float(np.max(observation.rho))
         round_records: List[ProposalRoundRecord] = []
         best_candidate = candidates[0]
-        best_sim_rho = current_max_rho
+        best_index: Optional[int] = None
+        best_rho: Optional[float] = None
+        best_done = True
 
         test_queue = []
         if current_max_rho >= self.overload_threshold:
@@ -313,9 +315,11 @@ class RefinementLLMController(BaseController):
                 except Exception as e:
                     feedback = f"Simulation exception: {e}"
 
-            if not sim_done and sim_max_rho < best_sim_rho:
-                best_sim_rho = sim_max_rho
+            if better_forecast(sim_max_rho, sim_done, best_rho, best_done):
+                best_rho = sim_max_rho
+                best_done = False
                 best_candidate = cand
+                best_index = len(round_records)
 
             round_records.append(
                 ProposalRoundRecord(
@@ -331,13 +335,14 @@ class RefinementLLMController(BaseController):
                 )
             )
 
-            if not sim_done and sim_max_rho < self.overload_threshold:
+            if best_index == len(round_records) - 1 and not sim_done and sim_max_rho < self.overload_threshold:
                 break
 
-        for r in round_records:
-            if r.action_id == best_candidate.action_id:
-                r.selected = True
-                break
+        if best_index is not None and 0 <= best_index < len(round_records):
+            round_records[best_index].selected = True
+            projected = f"{best_rho:.3f}"
+        else:
+            projected = "none"
 
         chosen = ActionProposal(
             action_id=best_candidate.action_id,
@@ -345,6 +350,10 @@ class RefinementLLMController(BaseController):
             target_id=best_candidate.target_id,
             target_bus=best_candidate.target_bus,
             redispatch_val=best_candidate.redispatch_val,
-            rationale=f"[Simulation-Guided Refinement - Offline Fallback] Selected {best_candidate.action_id} after {len(round_records)} evaluation rounds (projected rho: {best_sim_rho:.3f})."
+            rationale=(
+                "[Simulation-Guided Refinement - Offline Fallback] "
+                f"Selected {best_candidate.action_id} after {len(round_records)} evaluation rounds "
+                f"(lowest surviving forecast peak rho: {projected})."
+            )
         )
         return chosen, round_records

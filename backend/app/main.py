@@ -19,6 +19,7 @@ from backend.app.persistence.experiments import (
     get_experiment_record,
     get_experiment_replay
 )
+from backend.app.lab.router import router as study_router
 
 app = FastAPI(
     title="GridWorld Scientific API",
@@ -37,6 +38,7 @@ app.add_middleware(
 
 adapter = Grid2OpAdapter()
 runner = ExperimentRunner(adapter=adapter)
+app.include_router(study_router)
 
 
 @app.get("/api/environment", response_model=GridTopology)

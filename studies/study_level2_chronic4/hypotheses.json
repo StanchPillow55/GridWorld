@@ -1,0 +1,317 @@
+[
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-0",
+    "line_id": 0,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 0 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-1",
+    "line_id": 1,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 1 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_refinement",
+    "append_only": true,
+    "rewrites_historical_classifications": false,
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "classification_counts": {
+      "planner_survived": 2
+    },
+    "non_trivial_failure_count": 0,
+    "pattern": "The discovery archive has no non_trivial_failure. Counts were copied into this new record. Historical classifications were not edited.",
+    "forecast_cap": 5,
+    "prior_forecast_cap": 5,
+    "forecast_cap_increased": false,
+    "scope": "study_level2_chronic4 episodes only"
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-2",
+    "line_id": 2,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 2 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-3",
+    "line_id": 3,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 3 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-4",
+    "line_id": 4,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 4 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-5",
+    "line_id": 5,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 5 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-6",
+    "line_id": 6,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 6 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-7",
+    "line_id": 7,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 7 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-8",
+    "line_id": 8,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 4,
+    "disposition": "negative",
+    "statement": "Line 8 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 4. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-9",
+    "line_id": 9,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 4,
+    "disposition": "negative",
+    "statement": "Line 9 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 4. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-10",
+    "line_id": 10,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 10 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-11",
+    "line_id": 11,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 11 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-12",
+    "line_id": 12,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 12 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-13",
+    "line_id": 13,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 13 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-14",
+    "line_id": 14,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 14 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-15",
+    "line_id": 15,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 15 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-16",
+    "line_id": 16,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 16 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-17",
+    "line_id": 17,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 17 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-18",
+    "line_id": 18,
+    "classification": "outage_sufficient",
+    "planner_survival_steps": 2,
+    "noop_survival_steps": 2,
+    "disposition": "negative",
+    "statement": "Line 18 is classified outage_sufficient. Planner survival steps were 2 and do-nothing survival steps were 2. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_generation",
+    "hypothesis_id": "H-line-19",
+    "line_id": 19,
+    "classification": "planner_survived",
+    "planner_survival_steps": 10,
+    "noop_survival_steps": 10,
+    "disposition": "negative",
+    "statement": "Line 19 is classified planner_survived. Planner survival steps were 10 and do-nothing survival steps were 10. The strict non_trivial_failure rule was not met. No cause was inferred.",
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "rewrites_historical_classifications": false
+  },
+  {
+    "record_type": "hypothesis_refinement",
+    "append_only": true,
+    "rewrites_historical_classifications": false,
+    "source_study_ids": [
+      "study_level2_chronic4"
+    ],
+    "classification_counts": {
+      "planner_survived": 19,
+      "outage_sufficient": 1
+    },
+    "non_trivial_failure_count": 0,
+    "pattern": "The registered chronic-4 space has no non_trivial_failure. Counts were copied into this new record. Historical classifications were not edited. outage_sufficient is not the target event.",
+    "forecast_cap": 5,
+    "prior_forecast_cap": 5,
+    "forecast_cap_increased": false,
+    "scope": "study_level2_chronic4 episodes only"
+  }
+]

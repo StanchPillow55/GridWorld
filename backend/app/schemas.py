@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -88,6 +88,7 @@ class ActionProposal(BaseModel):
     target_bus: Optional[int] = None
     redispatch_val: Optional[float] = None
     rationale: Optional[str] = "No action taken"
+    exogenous: bool = False
 
 
 class ProposalRoundRecord(BaseModel):
@@ -108,6 +109,15 @@ class ForecastVerification(BaseModel):
     forecast_error: float               # abs(actual_max_rho - forecasted_max_rho)
 
 
+class ModelCallEvent(BaseModel):
+    """One real model invocation. Absent when no model was called."""
+    prompt_sha256: str
+    raw_output: Optional[str] = None
+    source: Optional[str] = None
+    invoked: bool = True
+    parsed: bool = False
+
+
 class StepObservation(BaseModel):
     step: int
     max_rho: float
@@ -116,9 +126,14 @@ class StepObservation(BaseModel):
     line_status: List[bool]
     total_load_mw: float
     total_gen_mw: float
+    prod_p: Optional[List[float]] = None
+    load_p: Optional[List[float]] = None
     action_taken: ActionProposal
     proposals_history: List[ProposalRoundRecord] = Field(default_factory=list)
     forecast_verification: Optional[ForecastVerification] = None
+    model_calls: List[ModelCallEvent] = Field(default_factory=list)
+    proposed_action_invalid: bool = False
+    physical_action: Optional[str] = None
     reward: float
     done: bool
     done_reason: Optional[str] = None
@@ -149,13 +164,36 @@ class ScenarioConfig(BaseModel):
     disturbances: List[ScenarioDisturbance] = Field(default_factory=list)
 
 
+class RecordedStepAction(BaseModel):
+    """Controller action previously executed at one environment step index."""
+    step: int
+    action: ActionProposal
+
+
+class ActionIntervention(BaseModel):
+    """
+    Sanctioned action substitution executed inside ExperimentRunner.
+
+    trajectory_replay keeps every recorded controller action except the one
+    step named here. policy_intervention forces one legal action once, then
+    returns control to the original controller on the updated observation.
+    """
+    mode: Literal["trajectory_replay", "policy_intervention"]
+    step: int
+    replacement: ActionProposal
+    recorded_actions: List[RecordedStepAction] = Field(default_factory=list)
+
+
 class ExperimentRunRequest(BaseModel):
     scenario_id: str
+    scenario_config: Optional[ScenarioConfig] = None
     controller_type: ControllerType = ControllerType.REFINEMENT_LLM
     seed: Optional[int] = None
     max_steps: Optional[int] = None
     max_proposals_per_step: int = 3
     forecast_budget: int = 5
+    catalog_cap: int = 8
+    action_intervention: Optional[ActionIntervention] = None
 
 
 class ProvenanceMetadata(BaseModel):
@@ -194,7 +232,7 @@ class ExperimentMetrics(BaseModel):
     overload_severity: float            # integrated sum of (rho - 1.0)
     actions_taken: int
     invalid_actions: int
-    forecast_mean_absolute_error: float
+    forecast_mean_absolute_error: Optional[float] = None
     execution_time_ms: float
     resource_usage: ResourceUsage
     fallback_used: bool
@@ -208,6 +246,14 @@ class ExperimentRecord(BaseModel):
     provenance: ProvenanceMetadata
     metrics: ExperimentMetrics
     actions_summary: List[str] = Field(default_factory=list)
+    # Requested limits. These are not a shared budget: the planner may spend
+    # forecast_budget simulations, while an LLM controller may spend
+    # max_proposals_per_step model calls and sees the full candidate catalog.
+    forecast_budget: Optional[int] = None
+    max_proposals_per_step: Optional[int] = None
+    candidate_catalog_limit: Optional[int] = None
+    effective_scenario_id: Optional[str] = None
+    scenario_source: Optional[str] = None
 
 
 class ReplayData(BaseModel):

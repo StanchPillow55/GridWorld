@@ -39,9 +39,13 @@ export const AgentComparison: React.FC<AgentComparisonProps> = ({
               <span className="flex items-center gap-1 text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Grid Survived Horizon
               </span>
-            ) : (
+            ) : metrics.hard_failure ? (
               <span className="flex items-center gap-1 text-red-400 font-semibold bg-red-500/10 px-2 py-0.5 rounded border border-red-500/30">
                 <XCircle className="w-3.5 h-3.5" /> Hard Failure / Blackout
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-amber-300 font-semibold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+                <XCircle className="w-3.5 h-3.5" /> Ended before horizon
               </span>
             )}
           </div>
@@ -93,8 +97,14 @@ export const AgentComparison: React.FC<AgentComparisonProps> = ({
               Forecast / Budget
             </div>
             <div className="text-xl font-bold font-mono text-slate-100 mt-1">
-              {usage?.simulation_calls || 0}{' '}
+              {usage?.simulation_calls ?? 0}{' '}
               <span className="text-xs text-slate-500 font-normal">sims</span>
+            </div>
+            <div className="text-[10px] font-mono text-slate-500 mt-1">
+              Forecast MAE{' '}
+              {metrics.forecast_mean_absolute_error == null
+                ? 'n/a'
+                : metrics.forecast_mean_absolute_error.toFixed(4)}
             </div>
           </div>
         </div>
@@ -143,6 +153,7 @@ export const AgentComparison: React.FC<AgentComparisonProps> = ({
                   <th className="py-2.5 px-3">Peak ρ</th>
                   <th className="py-2.5 px-3">Severity</th>
                   <th className="py-2.5 px-3">Sim Calls</th>
+                  <th className="py-2.5 px-3">Budget</th>
                   <th className="py-2.5 px-3">Fallback?</th>
                 </tr>
               </thead>
@@ -160,14 +171,25 @@ export const AgentComparison: React.FC<AgentComparisonProps> = ({
                     <td className="py-2 px-3">
                       {rec.metrics.survived ? (
                         <span className="text-emerald-400 font-bold">YES</span>
-                      ) : (
+                      ) : rec.metrics.hard_failure ? (
                         <span className="text-red-400 font-bold">BLACKOUT</span>
+                      ) : (
+                        <span className="text-amber-300 font-bold">INCOMPLETE</span>
                       )}
                     </td>
                     <td className="py-2 px-3">{rec.metrics.survival_steps} / {rec.metrics.max_steps}</td>
                     <td className="py-2 px-3">{(rec.metrics.peak_line_utilization * 100).toFixed(1)}%</td>
                     <td className="py-2 px-3">{rec.metrics.overload_severity.toFixed(3)}</td>
-                    <td className="py-2 px-3">{rec.metrics.resource_usage?.simulation_calls ?? 0}</td>
+                    <td className="py-2 px-3">
+                      {rec.metrics.resource_usage?.simulation_calls ?? 0} sims
+                      <div className="text-[10px] text-slate-500">
+                        {rec.metrics.resource_usage?.model_calls ?? 0} model calls
+                      </div>
+                    </td>
+                    <td className="py-2 px-3 text-[10px]">
+                      sim≤{rec.forecast_budget ?? "?"} · proposals≤{rec.max_proposals_per_step ?? "?"}
+                      <div className="text-slate-500">catalog {rec.candidate_catalog_limit ?? "?"}</div>
+                    </td>
                     <td className="py-2 px-3 text-[11px]">
                       {rec.metrics.fallback_used ? (
                         <span className="text-amber-400">Yes (offline)</span>

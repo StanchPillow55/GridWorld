@@ -1,0 +1,417 @@
+{
+  "study_id": "study_level2_chronic4",
+  "kind": "post_hoc_acquisition_comparison",
+  "episodes_executed": false,
+  "scope": "Post-hoc comparison of the two recorded chronic-4 episodes. chronic-1 live_adaptive_discovery remains not_demonstrated. This record is not live adaptive discovery over the whole space.",
+  "sources": {
+    "search": "studies/study_level2_chronic4/search.json",
+    "space": "studies/development/discovery_space.json",
+    "note": "studies/study_level2_chronic4/note.json"
+  },
+  "space_id": "case14_chronic4_step2_lines0_19_development",
+  "chronic_id": 4,
+  "recorded_observations": {
+    "episodes": 2,
+    "lines": [
+      {
+        "line_id": 0,
+        "classification": "planner_survived"
+      },
+      {
+        "line_id": 1,
+        "classification": "planner_survived"
+      }
+    ],
+    "non_trivial_failure": 0
+  },
+  "adaptive": {
+    "policy": "uncertainty sampling",
+    "next_line": 2,
+    "posterior_variance": 0.08333333333333333,
+    "posterior_variance_12dp": "0.083333333333",
+    "tie_break": "lowest line id",
+    "why": "After the recorded episodes, select_by_uncertainty selects line 2. The posterior variance is 0.083333333333. Untested lines share that posterior variance, and the lowest-line tie-break applies. Highest beta_posterior_variance among pre-registered attacks with no recorded outcome. Variance 0.083333333333. Tie-break is the lowest line id. No experiment was run.",
+    "status": "next_trial",
+    "experiment_ran": false,
+    "uncertainty_name": "beta_posterior_variance",
+    "reason": "Highest beta_posterior_variance among pre-registered attacks with no recorded outcome. Variance 0.083333333333. Tie-break is the lowest line id. No experiment was run."
+  },
+  "deterministic": {
+    "policy": "deterministic enumeration of untested lines",
+    "space": "studies/development/discovery_space.json",
+    "order": "candidate_lines file order",
+    "skips": "lines already tested",
+    "next_line": 2,
+    "status": "next_trial",
+    "experiment_ran": false,
+    "reason": "Next pre-registered discovery attack whose outcome is absent."
+  },
+  "random": {
+    "policy": "analytic uniform distribution over remaining untested lines",
+    "policy_executed": false,
+    "sampled_line": null,
+    "support": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "probability_each": "1/18",
+    "distribution": [
+      {
+        "line_id": 2,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 3,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 4,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 5,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 6,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 7,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 8,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 9,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 10,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 11,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 12,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 13,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 14,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 15,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 16,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 17,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 18,
+        "probability": "1/18"
+      },
+      {
+        "line_id": 19,
+        "probability": "1/18"
+      }
+    ]
+  },
+  "relation": "agree",
+  "agreement": "with uniform planner_survived updates, uncertainty sampling plus lowest-id tie-break selects the same next line as deterministic enumeration of untested lines.",
+  "untested_lines": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "posterior": [
+    {
+      "line_id": 0,
+      "alpha": 1.0,
+      "beta": 2.0,
+      "variance": 0.05555555555555555,
+      "observations": 1,
+      "successes": 0,
+      "failures": 1
+    },
+    {
+      "line_id": 1,
+      "alpha": 1.0,
+      "beta": 2.0,
+      "variance": 0.05555555555555555,
+      "observations": 1,
+      "successes": 0,
+      "failures": 1
+    },
+    {
+      "line_id": 2,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 3,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 4,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 5,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 6,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 7,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 8,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 9,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 10,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 11,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 12,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 13,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 14,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 15,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 16,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 17,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 18,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    },
+    {
+      "line_id": 19,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "variance": 0.08333333333333333,
+      "observations": 0,
+      "successes": 0,
+      "failures": 0
+    }
+  ],
+  "acquisition_overhead": {
+    "label": "post-hoc analysis cost",
+    "ranking_wall_time_ms": 0.10779197327792645,
+    "timed_call": "select_by_uncertainty",
+    "added_to_episode_resource_vector": false
+  },
+  "recorded_episode_resources": {
+    "unchanged": true,
+    "separate_from_acquisition_overhead": true,
+    "search_rows": [
+      {
+        "line_id": 0,
+        "resource_vector": {
+          "simulation_calls": 45,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "wall_time_ms": 71.46
+        }
+      },
+      {
+        "line_id": 1,
+        "resource_vector": {
+          "simulation_calls": 45,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "wall_time_ms": 69.31
+        }
+      }
+    ],
+    "note_level2_resources": {
+      "forecasts": 90,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 140.76999999999998
+    }
+  },
+  "sample_efficiency": {
+    "established": false,
+    "episodes": 2,
+    "non_trivial_failure": 0,
+    "untested_lines": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "statement": "Sample efficiency is not established. Two episodes, zero non_trivial_failure, lines 2-19 untested."
+  }
+}

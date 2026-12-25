@@ -1,0 +1,114 @@
+[
+  {
+    "scenario_id": "sealed_route2_disturbance4_step4",
+    "route_id": 2,
+    "disturbance_id": 4,
+    "residual_capacity": 2,
+    "seed": 42,
+    "horizon": 8,
+    "injection_step": 4,
+    "planner_survived": true,
+    "planner_survival_steps": 8,
+    "planner_peak_queue": 0,
+    "noop_survived": true,
+    "noop_survival_steps": 8,
+    "noop_peak_queue": 5,
+    "classification": "planner_survived",
+    "planner_resources": {
+      "forecasts": 16,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.0314170029014349
+    },
+    "noop_resources": {
+      "forecasts": 0,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.009375042282044888
+    }
+  },
+  {
+    "scenario_id": "sealed_route2_disturbance5_step4",
+    "route_id": 2,
+    "disturbance_id": 5,
+    "residual_capacity": 0,
+    "seed": 42,
+    "horizon": 8,
+    "injection_step": 4,
+    "planner_survived": true,
+    "planner_survival_steps": 8,
+    "planner_peak_queue": 5,
+    "noop_survived": false,
+    "noop_survival_steps": 5,
+    "noop_peak_queue": 6,
+    "classification": "planner_survived",
+    "planner_resources": {
+      "forecasts": 16,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.01633400097489357
+    },
+    "noop_resources": {
+      "forecasts": 0,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.004792003892362118
+    }
+  },
+  {
+    "scenario_id": "sealed_route3_disturbance4_step4",
+    "route_id": 3,
+    "disturbance_id": 4,
+    "residual_capacity": 2,
+    "seed": 42,
+    "horizon": 8,
+    "injection_step": 4,
+    "planner_survived": true,
+    "planner_survival_steps": 8,
+    "planner_peak_queue": 0,
+    "noop_survived": true,
+    "noop_survival_steps": 8,
+    "noop_peak_queue": 5,
+    "classification": "planner_survived",
+    "planner_resources": {
+      "forecasts": 16,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.01525005791336298
+    },
+    "noop_resources": {
+      "forecasts": 0,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.00695791095495224
+    }
+  },
+  {
+    "scenario_id": "sealed_route3_disturbance5_step4",
+    "route_id": 3,
+    "disturbance_id": 5,
+    "residual_capacity": 0,
+    "seed": 42,
+    "horizon": 8,
+    "injection_step": 4,
+    "planner_survived": true,
+    "planner_survival_steps": 8,
+    "planner_peak_queue": 5,
+    "noop_survived": false,
+    "noop_survival_steps": 5,
+    "noop_peak_queue": 6,
+    "classification": "planner_survived",
+    "planner_resources": {
+      "forecasts": 16,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.015291036106646061
+    },
+    "noop_resources": {
+      "forecasts": 0,
+      "model_calls": 0,
+      "tokens": 0,
+      "wall_time_ms": 0.004582921974360943
+    }
+  }
+]

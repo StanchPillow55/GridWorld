@@ -1,0 +1,12 @@
+{
+  "id": "dev_chronic_0003_overload",
+  "name": "[DEV] Severe Chronic 0003 Overload (Cascade Threat)",
+  "description": "Authentic Grid2Op chronic where Line 17 experiences natural severe thermal overload (rho=1.028) at initialization. Baseline Do-Nothing trips on thermal protection after 2 steps and triggers complete network divergence/blackout. Active control can reconfigure topology to prevent blackout.",
+  "split": "dev",
+  "env_name": "l2rpn_case14_sandbox",
+  "chronic_id": 3,
+  "start_step": 0,
+  "seed": 42,
+  "max_steps": 25,
+  "disturbances": []
+}

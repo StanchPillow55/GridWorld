@@ -1,0 +1,178 @@
+{
+  "study_id": "study_level2_chronic4",
+  "space_id": "case14_chronic4_step2_lines0_19_development",
+  "source_search": "studies/study_level2_chronic4/search.json",
+  "registered_lines": 20,
+  "lines": [
+    {
+      "line_id": 0,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "recorded_before_completion": true
+    },
+    {
+      "line_id": 1,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "recorded_before_completion": true
+    },
+    {
+      "line_id": 2,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 3,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 4,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 5,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 6,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 7,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 8,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 4,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 9,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 4,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 10,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 11,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 12,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 13,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 14,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 15,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 16,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 17,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 18,
+      "classification": "outage_sufficient",
+      "planner_survival_steps": 2,
+      "noop_survival_steps": 2,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    },
+    {
+      "line_id": 19,
+      "classification": "planner_survived",
+      "planner_survival_steps": 10,
+      "noop_survival_steps": 10,
+      "selection_reason": "equal posterior variance, lowest remaining line id",
+      "posterior_variance_12dp": "0.083333333333"
+    }
+  ],
+  "counts": {
+    "non_trivial_failure": 0,
+    "planner_survived": 19,
+    "outage_sufficient": 1
+  },
+  "sample_efficiency": {
+    "non_trivial_failure_count": 0,
+    "registered_lines": 20,
+    "statement": "Sample efficiency is the observed count of non_trivial_failure over 20 registered lines: 0. The target event was not observed in this registered space. This still does not separate adaptive ranking from deterministic enumeration."
+  },
+  "relation": "agree",
+  "agreement": "Selection under the current Beta(1, 1) posterior variance plus lowest-line tie-break is the same as walking the remaining lines in id order, because every untested line shares one variance. This still does not separate adaptive ranking from deterministic enumeration."
+}
